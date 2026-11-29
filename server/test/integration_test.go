@@ -45,6 +45,8 @@ func setup(t *testing.T) *httptest.Server {
 		TrustedProxies:   []string{"127.0.0.1"},
 		LoginMaxAttempts: 5,
 		LoginLockMinutes: 15,
+		// 首个注册账号须携带安装令牌才能成为 admin（安全加固后规则）
+		SetupToken: "integration-setup-token",
 	}
 	r := router.Setup(cfg,
 		store.NewUserStore(db),
@@ -86,9 +88,9 @@ func do(t *testing.T, method, path, token, body string) (int, []byte) {
 func TestOAuthFlow(t *testing.T) {
 	ts := setup(t)
 
-	// 1. 注册（首个注册者自动 admin）+ 登录拿 token
+	// 1. 注册（首个注册者须携带 setupToken 成为 admin）+ 登录拿 token
 	if code, body := do(t, http.MethodPost, ts.URL+"/api/v1/users", "",
-		`{"username":"oauth_admin","password":"secret-123"}`); code != http.StatusCreated {
+		`{"username":"oauth_admin","password":"secret-123","setupToken":"integration-setup-token"}`); code != http.StatusCreated {
 		t.Fatalf("注册应 201，got %d：%s", code, body)
 	}
 	code, body := do(t, http.MethodPost, ts.URL+"/api/v1/sessions", "",
