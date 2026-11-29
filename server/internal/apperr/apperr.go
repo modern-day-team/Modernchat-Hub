@@ -20,7 +20,10 @@ var (
 	ErrNameTaken        = errors.New("服务名称已存在")
 	ErrInstanceNotFound = errors.New("服务实例不存在")
 	ErrBadBaseURL       = errors.New("Base URL 不合法：须为 http/https 且含主机名")
-	ErrAuthType         = errors.New("鉴权方式仅支持 none 或 bearer")
+	// ErrPrivateTarget 与格式错误分开：私网地址格式合法，是被 SSRF 防护拦下；
+	// 混用会误导用户去改格式，永远想不到是内网限制。
+	ErrPrivateTarget = errors.New("不允许注册内网/回环地址（SSRF 防护）；本地联调请设置 ALLOW_PRIVATE_TARGETS=true")
+	ErrAuthType      = errors.New("鉴权方式仅支持 none 或 bearer")
 
 	// adapter 对目标服务操作的语义；具体原因经 %w 包装透传
 	ErrKindUnknown       = errors.New("该服务类型不支持此操作")

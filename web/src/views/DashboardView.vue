@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { MessagePlugin } from 'tdesign-vue-next'
 
 import { ApiError } from '@/api/client'
@@ -13,6 +14,7 @@ import { useInstancesStore } from '@/stores/instances'
 import type { ServiceInstance } from '@/types'
 
 const { t } = useI18n()
+const router = useRouter()
 const instances = useInstancesStore()
 const auth = useAuthStore()
 const loaded = ref(false)
@@ -67,6 +69,11 @@ function relTime(iso?: string): string {
 }
 
 /** 一键批量探测（后端有界并发），完成即刷新统计 */
+/** 空态 CTA：去服务管理页（新增按钮在那里） */
+function goAdd() {
+  void router.push('/services')
+}
+
 async function checkAll() {
   if (checkingAll.value) return
   checkingAll.value = true
@@ -125,7 +132,10 @@ async function registerOAuthClient() {
 <template>
   <div class="mc-page mc-page--wide">
     <div class="mc-page-head">
-      <h1 class="mc-page-head__title">{{ t('dash.title') }}</h1>
+      <div>
+        <h1 class="mc-page-head__title">{{ t('dash.title') }}</h1>
+        <p class="mc-page-head__desc">{{ t('dash.subtitle') }}</p>
+      </div>
       <div class="mc-page-head__actions">
         <UiButton variant="outline" size="small" :loading="checkingAll" :disabled="loaded && instances.list.length === 0" @click="checkAll">
           {{ checkingAll ? t('dash.checkingAll') : t('dash.checkAll') }}
@@ -133,27 +143,27 @@ async function registerOAuthClient() {
       </div>
     </div>
 
-    <!-- 状态统计卡：<480 单列，≥480 两列，≥768 四列 -->
-    <div class="mc-grid dash__stats">
-      <div class="mc-stat mc-col-3">
+    <!-- 统计卡：auto-fit 网格，任何主区宽度都不溢出 -->
+    <div class="dash__stats">
+      <div class="mc-stat">
         <div class="mc-stat__value">{{ counts.total }}</div>
         <div class="mc-stat__label">{{ t('dash.total') }}</div>
       </div>
-      <div class="mc-stat mc-stat--ok mc-col-3">
+      <div class="mc-stat mc-stat--ok">
         <div class="mc-stat__value">{{ counts.ok }}</div>
         <div class="mc-stat__label">{{ t('dash.healthy') }}</div>
       </div>
-      <div class="mc-stat mc-stat--danger mc-col-3">
+      <div class="mc-stat mc-stat--danger">
         <div class="mc-stat__value">{{ counts.fail }}</div>
         <div class="mc-stat__label">{{ t('dash.abnormal') }}</div>
       </div>
-      <div class="mc-stat mc-col-3">
+      <div class="mc-stat">
         <div class="mc-stat__value">{{ counts.unknown }}</div>
         <div class="mc-stat__label">{{ t('dash.unknown') }}</div>
       </div>
     </div>
 
-    <!-- 健康分布条：探测覆盖率一眼可见 -->
+    <!-- 健康分布条 -->
     <div v-if="counts.total > 0" class="mc-panel dash__health">
       <div class="dash__health-head">
         <span class="ui-label">{{ t('dash.healthDist') }}</span>
@@ -169,7 +179,7 @@ async function registerOAuthClient() {
         <span><i class="dash__dot dash__dot--fail" />{{ t('dash.abnormal') }} {{ counts.fail }}</span>
         <span><i class="dash__dot dash__dot--unknown" />{{ t('dash.unknown') }} {{ counts.unknown }}</span>
         <span class="dash__health-enabled">
-          {{ t('dash.enabled', { n: enabledCount }) }} · {{ t('dash.disabled', { n: disabledCount }) }}
+          {{ t('dash.enabled', { n: enabledCount }) }} | {{ t('dash.disabled', { n: disabledCount }) }}
         </span>
       </div>
     </div>
@@ -186,8 +196,9 @@ async function registerOAuthClient() {
         <p>{{ t('dash.loading') }}</p>
       </div>
       <div v-else-if="instances.list.length === 0" class="dash__empty">
-        <p>{{ t('dash.noServices') }}</p>
-        <router-link to="/services" class="dash__go">{{ t('dash.goAdd') }}</router-link>
+        <p class="dash__empty-title">{{ t('dash.noServices') }}</p>
+        <p class="dash__empty-hint">{{ t('dash.emptyHint') }}</p>
+        <UiButton theme="primary" @click="goAdd">{{ t('dash.goAdd') }}</UiButton>
       </div>
       <!-- 窄屏表格横向滚动，不撑破面板 -->
       <div v-else class="dash__scroll">
@@ -236,7 +247,7 @@ async function registerOAuthClient() {
         </label>
         <label class="mc-col-3 oauth__field">
           <span class="ui-label">scope</span>
-          <UiInput v-model="oauthScopes" placeholder="profile" />
+          <UiInput v-model="oauthScopes" :placeholder="t('oauth.scopePlaceholder')" />
         </label>
         <div class="mc-col-3 oauth__action">
           <UiButton theme="primary" block :loading="registeringOAuth" @click="registerOAuthClient">
@@ -253,7 +264,13 @@ async function registerOAuthClient() {
 </template>
 
 <style scoped>
-/* 统计卡：hover 轻微提层（描边转品牌色淡档 + 阴影升一级） */
+/* 统计卡：auto-fit 网格不溢出 + hover 轻微提层 */
+.dash__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: var(--mc-sp-4);
+}
+
 .dash__stats .mc-stat {
   transition:
     border-color var(--mc-dur-instant) var(--mc-ease-out),
@@ -405,39 +422,53 @@ async function registerOAuthClient() {
 }
 
 .dash__empty {
-  padding: var(--mc-sp-8) var(--mc-sp-2);
+  padding: var(--mc-sp-10) var(--mc-sp-4);
   text-align: center;
-  color: var(--td-text-color-secondary);
 }
 
-.dash__empty p {
-  margin: 0;
+.dash__empty-title {
+  margin: 0 0 var(--mc-sp-2);
+  font-size: var(--mc-fs-title);
+  font-weight: 600;
+  color: var(--td-text-color-primary);
 }
 
-.dash__go {
-  display: inline-block;
-  margin-top: var(--mc-sp-2);
+.dash__empty-hint {
+  margin: 0 0 var(--mc-sp-5);
+  max-width: var(--mc-container-narrow);
+  margin-inline: auto;
   font-size: var(--mc-fs-sm);
+  line-height: var(--mc-lh-normal);
+  color: var(--td-text-color-secondary);
 }
 
 /* OAuth 注册表单 */
 .oauth__hint {
   max-width: var(--mc-container-compact);
   margin-bottom: var(--mc-sp-4);
+  line-height: var(--mc-lh-normal);
+  color: var(--td-text-color-secondary);
 }
 
 .oauth__hint--tight {
   margin-bottom: var(--mc-sp-1);
 }
 
-/* 移动优先：<1024 全部占满一行（覆盖 .mc-col-3 在 ≥480 / ≥768 的并排规则） */
+/* 移动优先：<1024 全部占满一行 */
 .oauth__form > * {
   grid-column: 1 / -1;
 }
 
+/* ≥1024：第一行 client_id + scope（各 6 列），第二行 redirect_uri 全宽；
+   按钮单独一行左对齐（不再被三字段挤压溢出） */
 @media (min-width: 1024px) {
-  .oauth__form > * {
-    grid-column: span 3;
+  .oauth__form > :nth-child(1),
+  .oauth__form > :nth-child(3) {
+    grid-column: span 6;
+  }
+
+  .oauth__form > :nth-child(2) {
+    grid-column: 1 / -1;
   }
 }
 

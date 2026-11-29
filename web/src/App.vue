@@ -217,12 +217,19 @@ async function logout() {
 }
 
 .app-nav__dot {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--td-text-color-placeholder);
   transition: background-color var(--mc-dur-instant) var(--mc-ease-out);
+}
+
+.app-nav__item--active .app-nav__dot {
+  width: 8px;
+  height: 8px;
+  background: var(--td-brand-color);
+  box-shadow: 0 0 0 3px var(--mc-brand-soft);
 }
 
 .app-nav__label {
@@ -328,15 +335,24 @@ async function logout() {
   }
 
   .app-side {
-    width: 224px;
+    width: 15rem;
     height: 100%;
     flex-wrap: nowrap;
     flex-direction: column;
     align-items: stretch;
-    gap: var(--mc-sp-5);
+    gap: var(--mc-sp-3);
     padding: var(--mc-sp-4) var(--mc-sp-3);
     border-bottom: none;
     border-right: 1px solid var(--mc-hairline);
+  }
+
+  /* 导航紧随 Logo 顶对齐；底部块用 margin-top:auto 推底 */
+  .app-side__nav {
+    gap: var(--mc-sp-1);
+  }
+
+  .app-side__status {
+    margin-top: auto;
   }
 
   .app-side__brand {
@@ -367,6 +383,9 @@ async function logout() {
     gap: var(--mc-sp-2);
     border-top: 1px solid var(--mc-hairline);
     padding-top: var(--mc-sp-3);
+    /* 底部留白：退出按钮不被侧栏底边裁切 */
+    padding-bottom: var(--mc-sp-2);
+    margin-top: auto;
   }
 
   .app-side__user {
@@ -444,10 +463,12 @@ async function logout() {
   color: var(--td-text-color-primary);
 }
 
-/* 留白与限宽交给视图根节点的 .mc-page--wide */
+/* 留白与限宽交给视图根节点的 .mc-page--wide；横向绝不溢出（兜底） */
 .app-content {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 </style>

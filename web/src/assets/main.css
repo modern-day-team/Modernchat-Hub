@@ -1,6 +1,13 @@
 /* Hub 管理面板基础样式：色值一律走 TDesign 令牌（--td-*）与 --mc-* 令牌，不写死色值（家族约定）。
  * 令牌块与主仓库 Modernchat-new 同值同注释（唯一真源在 assets/main.css，插件可直接换肤）。 */
 
+/* 根字号随视口平滑缩放：小屏紧凑、大屏舒展，不再「忽大忽小」。
+   基准 16px @≥1280；1366 笔记本约 16.6px；1080p 约 17px；窄窗口回到 15px。
+   所有 --mc-fs-* 档位 + 控件高度都基于这个根字号（rem），整站等比缩放。 */
+html {
+  font-size: clamp(15px, 0.83vw + 13.3px, 17.5px);
+}
+
 a {
   color: var(--mc-link);
   text-decoration: none;
@@ -47,22 +54,22 @@ a {
   --mc-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --mc-ease-in: cubic-bezier(0.4, 0, 1, 1);
 
-  /* ===== 字号阶梯：7 档，全部整数 =====
+  /* ===== 字号阶梯：7 档，rem 基准——随 html 根字号等比缩放（屏幕适配） =====
      层级的来源是「字重 + 前景不透明度」，不是再加一档字号。
      半像素档（11.5 / 12.5 / 13.5）在 1x 屏会发虚、在 2x 屏与相邻档无差别，已归并。 */
-  --mc-fs-caption: 11px; /* 时间戳、极次要标注 */
-  --mc-fs-sm: 12px; /* 列表预览、次要信息、标签 */
-  --mc-fs-body: 13px; /* 正文、消息、表单 */
-  --mc-fs-emphasis: 14px; /* 昵称、列表标题 */
-  --mc-fs-title: 16px; /* 卡片 / 面板 / 对话框标题 */
-  --mc-fs-heading: 20px; /* 页面标题（登录、法律页） */
-  --mc-fs-display: 26px; /* 空态主标题、后台大数 */
+  --mc-fs-caption: 0.6875rem; /* 11px @16 基准 */
+  --mc-fs-sm: 0.75rem; /* 12px */
+  --mc-fs-body: 0.8125rem; /* 13px */
+  --mc-fs-emphasis: 0.875rem; /* 14px */
+  --mc-fs-title: 1rem; /* 16px */
+  --mc-fs-heading: 1.25rem; /* 20px */
+  --mc-fs-display: 1.625rem; /* 26px */
 
-  /* 圆角：6 控件 / 10 行与按钮 / 14 卡片 / 20 模态 */
-  --mc-radius-sm: 6px;
-  --mc-radius-md: 10px;
-  --mc-radius-lg: 14px;
-  --mc-radius-xl: 20px;
+  /* 圆角：6 控件 / 10 行与按钮 / 14 卡片 / 20 模态（rem 随根缩放） */
+  --mc-radius-sm: 0.375rem;
+  --mc-radius-md: 0.625rem;
+  --mc-radius-lg: 0.875rem;
+  --mc-radius-xl: 1.25rem;
   --mc-radius-pill: 999px;
 
   /* 极轻的两级阴影：只拉开层次，不做装饰 */

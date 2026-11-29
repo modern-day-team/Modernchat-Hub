@@ -20,59 +20,59 @@
   --mc-bp-xl: 1280px;
   --mc-bp-2xl: 1536px;
 
-  /* ---------- 间距刻度（4pt 基准） ---------- */
-  --mc-sp-1: 4px;
-  --mc-sp-2: 8px;
-  --mc-sp-3: 12px;
-  --mc-sp-4: 16px;
-  --mc-sp-5: 20px;
-  --mc-sp-6: 24px;
-  --mc-sp-8: 32px;
-  --mc-sp-10: 40px;
-  --mc-sp-12: 48px;
-  --mc-sp-16: 64px;
+  /* ---------- 间距刻度（4pt 基准，rem 随根字号缩放） ---------- */
+  --mc-sp-1: 0.25rem;
+  --mc-sp-2: 0.5rem;
+  --mc-sp-3: 0.75rem;
+  --mc-sp-4: 1rem;
+  --mc-sp-5: 1.25rem;
+  --mc-sp-6: 1.5rem;
+  --mc-sp-8: 2rem;
+  --mc-sp-10: 2.5rem;
+  --mc-sp-12: 3rem;
+  --mc-sp-16: 4rem;
 
-  /* ---------- 容器：五种内容宽度，全项目组只用这五档 ---------- */
-  --mc-container-narrow: 400px; /* 登录 / 找回密码 / 单列表单 */
-  --mc-container-form: 640px; /* 两列表单、长表单页 */
-  --mc-container-compact: 840px; /* 文章、法律页、设置正文 */
-  --mc-container: 1160px; /* 标准页面（官网、后台、门户） */
-  --mc-container-wide: 1440px; /* 数据密集型后台、仪表盘 */
+  /* ---------- 容器：五种内容宽度，rem 基准随根缩放（屏幕适配） ---------- */
+  --mc-container-narrow: 25rem; /* 登录 / 找回密码 / 单列表单 */
+  --mc-container-form: 40rem; /* 两列表单、长表单页 */
+  --mc-container-compact: 52.5rem; /* 文章、法律页、设置正文 */
+  --mc-container: 72.5rem; /* 标准页面（官网、后台、门户） */
+  --mc-container-wide: 90rem; /* 数据密集型后台、仪表盘 */
 
   /* ---------- 列栅格：列数与槽宽随断点变化 ---------- */
   --mc-cols: 4; /* <768 四列；≥768 八列；≥1024 十二列 */
-  --mc-gutter: 16px; /* 列间距，同时就是页面左右留白 */
-  --mc-gutter-y: 16px; /* 行间距 */
+  --mc-gutter: 1rem; /* 列间距，同时就是页面左右留白 */
+  --mc-gutter-y: 1rem; /* 行间距 */
 
   /* ---------- 纵向节奏：区块之间的距离 ---------- */
-  --mc-page-y: 24px; /* 页面上下留白 */
-  --mc-section-y: 24px; /* 区块间距 */
+  --mc-page-y: 1.5rem; /* 页面上下留白 */
+  --mc-section-y: 1.5rem; /* 区块间距 */
 
   /* ---------- 行高：文字块高度对齐 4pt ---------- */
   --mc-lh-tight: 1.2; /* 标题、数字 */
   --mc-lh-snug: 1.4; /* 按钮、标签、导航 */
   --mc-lh-normal: 1.6; /* 正文 */
 
-  /* ---------- 控件高度：三档，都是 4 的倍数 ---------- */
-  --mc-ctl-sm: 28px;
-  --mc-ctl: 32px;
-  --mc-ctl-lg: 40px;
+  /* ---------- 控件高度：三档，rem 基准随根字号缩放 ---------- */
+  --mc-ctl-sm: 1.75rem;
+  --mc-ctl: 2rem;
+  --mc-ctl-lg: 2.5rem;
 }
 
 @media (min-width: 768px) {
   :root {
     --mc-cols: 8;
-    --mc-gutter: 24px;
-    --mc-gutter-y: 20px;
-    --mc-page-y: 32px;
-    --mc-section-y: 32px;
+    --mc-gutter: 1.5rem;
+    --mc-gutter-y: 1.25rem;
+    --mc-page-y: 2rem;
+    --mc-section-y: 2rem;
   }
 }
 
 @media (min-width: 1024px) {
   :root {
     --mc-cols: 12;
-    --mc-gutter-y: 24px;
+    --mc-gutter-y: 1.5rem;
   }
 }
 

@@ -50,6 +50,7 @@ export default {
   },
   dash: {
     title: '概览',
+    subtitle: '服务健康总览与统一控制面板入口',
     checkAll: '全部探测',
     checkingAll: '探测中…',
     checkAllDone: '探测完成：{ok} 健康 / {fail} 异常',
@@ -66,6 +67,7 @@ export default {
     name: '名称',
     loading: '加载中…',
     retry: '重试',
+    emptyHint: '注册服务后，这里统一展示健康状态、版本与在线更新入口。',
     healthDist: '健康分布',
     enabled: '已启用 {n}',
     disabled: '已停用 {n}',
@@ -223,6 +225,7 @@ export default {
     hint: '注册项目组服务的 OAuth 客户端。redirect_uri 精确匹配；clientSecret 只显示一次，请立即保存到目标服务配置（主仓库为 SSO_CLIENT_ID / SSO_CLIENT_SECRET）。',
     clientIdPlaceholder: '如 modern-chat-new',
     redirectPlaceholder: '如 https://chat.example.com/api/auth/sso/callback',
+    scopePlaceholder: 'profile（默认 scope）',
     register: '注册客户端',
     required: '请填写 client_id 与 redirect_uri',
     created: '客户端已注册',

@@ -102,7 +102,8 @@ func mapErr(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, apperr.ErrInvalidInput):
 		fail(c, http.StatusBadRequest, err.Error())
-	case errors.Is(err, apperr.ErrInvalidEmail), errors.Is(err, apperr.ErrBadBaseURL), errors.Is(err, apperr.ErrAuthType):
+	case errors.Is(err, apperr.ErrInvalidEmail), errors.Is(err, apperr.ErrBadBaseURL),
+		errors.Is(err, apperr.ErrPrivateTarget), errors.Is(err, apperr.ErrAuthType):
 		fail(c, http.StatusBadRequest, err.Error())
 	case errors.Is(err, apperr.ErrUsernameTaken), errors.Is(err, apperr.ErrEmailTaken), errors.Is(err, apperr.ErrNameTaken):
 		fail(c, http.StatusConflict, err.Error())

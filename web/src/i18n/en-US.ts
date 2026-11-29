@@ -50,6 +50,7 @@ export default {
   },
   dash: {
     title: 'Overview',
+    subtitle: 'Service health overview and unified control plane',
     checkAll: 'Probe all',
     checkingAll: 'Probing…',
     checkAllDone: 'Done: {ok} healthy / {fail} unhealthy',
@@ -66,6 +67,7 @@ export default {
     name: 'Name',
     loading: 'Loading…',
     retry: 'Retry',
+    emptyHint: 'After registering services, view health, versions and update entries here.',
     healthDist: 'Health distribution',
     enabled: '{n} enabled',
     disabled: '{n} disabled',
@@ -223,6 +225,7 @@ export default {
     hint: 'Register OAuth clients for project services. redirect_uri is matched exactly; clientSecret is shown once — save it into the target service config (modern-chat-new: SSO_CLIENT_ID / SSO_CLIENT_SECRET).',
     clientIdPlaceholder: 'e.g. modern-chat-new',
     redirectPlaceholder: 'e.g. https://chat.example.com/api/auth/sso/callback',
+    scopePlaceholder: 'profile (default scope)',
     register: 'Register client',
     required: 'Enter client_id and redirect_uri',
     created: 'Client registered',

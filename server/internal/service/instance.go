@@ -71,7 +71,7 @@ func (s *InstanceService) checkBaseURLPrivate(baseURL string) error {
 	if s.allowPrivate || !netguard.HostIsPrivate(baseURL) {
 		return nil
 	}
-	return apperr.ErrBadBaseURL
+	return apperr.ErrPrivateTarget
 }
 
 // validate 校验并归一（名称/kind 去空格、BaseURL 可解析、健康路径带前导斜杠）。
