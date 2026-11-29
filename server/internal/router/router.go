@@ -50,7 +50,7 @@ func Setup(cfg config.Config, users *store.UserStore, instances *store.InstanceS
 		c.JSON(http.StatusOK, version.Current())
 	})
 
-	accounts := service.NewAccountService(users, attempts, cfg.LoginMaxAttempts, cfg.LoginLockMinutes, cfg.JWTSecret)
+	accounts := service.NewAccountService(users, attempts, cfg.LoginMaxAttempts, cfg.LoginLockMinutes, cfg.JWTSecret, cfg.SetupToken)
 	authH := handler.NewAuthHandler(accounts, cfg.CookieSecure)
 	authMw := middleware.Auth(accounts) // *service.AccountService 满足窄接口 Authenticator
 
@@ -73,7 +73,7 @@ func Setup(cfg config.Config, users *store.UserStore, instances *store.InstanceS
 	updates.RegisterUpdater(mcn)
 	updates.RegisterAdmin(mcn)
 	updates.RegisterUpdater(adapter.NewModernchatSSO()) // sso 仅接入更新编排；其管理面未代理（无对应 Adminer 注册）
-	instancesSvc := service.NewInstanceService(instances, box, updates)
+	instancesSvc := service.NewInstanceService(instances, box, updates, cfg.AllowPrivateTargets)
 	instH := handler.NewInstanceHandler(instancesSvc, instancesSvc, instancesSvc)
 
 	v1 := r.Group("/api/v1")

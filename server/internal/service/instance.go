@@ -18,6 +18,7 @@ import (
 	"github.com/modern-day-team/Modernchat-Hub/server/internal/apperr"
 	"github.com/modern-day-team/Modernchat-Hub/server/internal/crypto"
 	"github.com/modern-day-team/Modernchat-Hub/server/internal/model"
+	"github.com/modern-day-team/Modernchat-Hub/server/internal/netguard"
 )
 
 // 未指定探测路径时的默认值：主仓库 /api/health + /api/version；SSO /healthz + /api/v1/version。
@@ -53,14 +54,24 @@ type adapterResolver interface {
 
 // InstanceService 服务实例业务：注册/编辑/探测/更新编排的规则唯一归属地。
 type InstanceService struct {
-	repo    instanceRepo
-	box     *crypto.Box
-	updates adapterResolver // 只依赖窄接口，不再绑定 *adapter.Registry 具体实现
+	repo          instanceRepo
+	box           *crypto.Box
+	updates       adapterResolver // 只依赖窄接口，不再绑定 *adapter.Registry 具体实现
+	allowPrivate  bool            // 允许私网 BaseURL（本地开发）；false 时注册即拒绝
 }
 
 // NewInstanceService 构造。
-func NewInstanceService(repo instanceRepo, box *crypto.Box, updates adapterResolver) *InstanceService {
-	return &InstanceService{repo: repo, box: box, updates: updates}
+func NewInstanceService(repo instanceRepo, box *crypto.Box, updates adapterResolver, allowPrivate bool) *InstanceService {
+	return &InstanceService{repo: repo, box: box, updates: updates, allowPrivate: allowPrivate}
+}
+
+// checkBaseURLPrivate 私网拦截（SSRF）：BaseURL 不得指向内网/回环/链路本地地址，
+// 除非显式开启 ALLOW_PRIVATE_TARGETS（本地联调）。fail-closed：解析失败按私网拒绝。
+func (s *InstanceService) checkBaseURLPrivate(baseURL string) error {
+	if s.allowPrivate || !netguard.HostIsPrivate(baseURL) {
+		return nil
+	}
+	return apperr.ErrBadBaseURL
 }
 
 // validate 校验并归一（名称/kind 去空格、BaseURL 可解析、健康路径带前导斜杠）。
@@ -125,6 +136,9 @@ func (s *InstanceService) Create(kind, name, baseURL, authType, token, healthPat
 	if err != nil {
 		return nil, err
 	}
+	if err := s.checkBaseURLPrivate(baseURL); err != nil {
+		return nil, err
+	}
 	if _, err := s.repo.FindByName(name); err == nil {
 		return nil, apperr.ErrNameTaken
 	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
@@ -174,6 +188,9 @@ func (s *InstanceService) Update(id uint, kind, name, baseURL, authType, token, 
 	}
 	kind, name, baseURL, authType, healthPath, versionPath, err = validate(kind, name, baseURL, authType, healthPath, versionPath)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.checkBaseURLPrivate(baseURL); err != nil {
 		return nil, err
 	}
 	if other, err := s.repo.FindByName(name); err == nil && other.ID != inst.ID {
@@ -265,7 +282,11 @@ func (s *InstanceService) Probe(id uint) (*model.ServiceInstance, error) {
 }
 
 // probeHTTP 探测用客户端（包级变量便于测试替换目标地址；超时 5s）。
-var probeHTTP = &http.Client{Timeout: 5 * time.Second}
+// CheckRedirect：最多 3 跳，公网目标不许被重定向进私网/元数据（SSRF 防护）。
+var probeHTTP = &http.Client{
+	Timeout:       5 * time.Second,
+	CheckRedirect: netguard.RedirectGuard(3),
+}
 
 func (s *InstanceService) probeOne(inst *model.ServiceInstance) (string, *string) {
 	base := strings.TrimRight(inst.BaseURL, "/")

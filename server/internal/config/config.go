@@ -19,6 +19,13 @@ type Config struct {
 	CredSecret   string // 服务凭据加密密钥；可选，缺省由 JWT_SECRET 派生（mc-hub-cred-v1: 前缀）
 	GinMode      string // gin 运行模式：release（默认，生产口径）| debug | test
 
+	// 安装令牌（SETUP_TOKEN）：首个注册账号须携带它才能成为 admin，防部署后抢注。
+	// 未设置时，启动若库中尚无用户则随机生成一个并记入日志。
+	SetupToken string
+
+	// 是否允许把私网/回环地址注册为服务实例 BaseURL（本地开发联调需要开）。
+	// 默认 false：探测与 adapter 代理都不得打向内网/云元数据（SSRF 防护）。
+	AllowPrivateTargets bool
 	// 可信反向代理：ClientIP 的取值来源。默认仅回环；显式设为空串 = 不信任任何代理
 	// （不使用 X-Forwarded-For，ClientIP 只取 RemoteAddr）——防伪造 IP 绕过限流。
 	TrustedProxies []string
@@ -39,6 +46,8 @@ func Load() (Config, error) {
 		CookieSecure: getEnv("COOKIE_SECURE", "false") == "true",
 		CredSecret:   os.Getenv("CRED_SECRET"),
 		GinMode:      getEnv("GIN_MODE", "release"),
+		SetupToken:   os.Getenv("SETUP_TOKEN"),
+		AllowPrivateTargets: getEnv("ALLOW_PRIVATE_TARGETS", "false") == "true",
 	}
 	cfg.TrustedProxies = parseTrustedProxies()
 	cfg.LoginMaxAttempts, cfg.LoginLockMinutes = parseLoginLock()

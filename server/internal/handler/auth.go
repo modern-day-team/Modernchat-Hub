@@ -17,7 +17,7 @@ import (
 
 // AccountService 消费方定义的窄接口（由 service.AccountService 实现）。
 type AccountService interface {
-	Register(username, password, nickname string, email *string) (*model.User, error)
+	Register(username, password, nickname string, email *string, setupToken string) (*model.User, error)
 	Login(username, password, ip string) (tokenStr string, user *model.User, err error)
 	Logout(userID uint) error
 }
@@ -34,20 +34,21 @@ func NewAuthHandler(accounts AccountService, cookieSecure bool) *AuthHandler {
 }
 
 type registerReq struct {
-	Username string  `json:"username" binding:"required,max=20"`
-	Password string  `json:"password" binding:"required,min=6,max=72"`
-	Nickname string  `json:"nickname" binding:"max=20"`
-	Email    *string `json:"email" binding:"omitempty,email,max=254"`
+	Username   string  `json:"username" binding:"required,max=20"`
+	Password   string  `json:"password" binding:"required,min=6,max=72"`
+	Nickname   string  `json:"nickname" binding:"max=20"`
+	Email      *string `json:"email" binding:"omitempty,email,max=254"`
+	SetupToken string  `json:"setupToken" binding:"max=128"` // 仅首个注册账号需要（成为 admin）
 }
 
-// Register 注册。业务规则（首个 admin、唯一性、默认头像色）在 service。
+// Register 注册。业务规则（首个 admin 需安装令牌、唯一性、默认头像色）在 service。
 func (h *AuthHandler) Register(c *gin.Context) {
 	var req registerReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		fail(c, http.StatusBadRequest, "参数不合法：用户名 3-20 位字母/数字/_/-，密码 6-72 位")
 		return
 	}
-	u, err := h.accounts.Register(req.Username, req.Password, req.Nickname, req.Email)
+	u, err := h.accounts.Register(req.Username, req.Password, req.Nickname, req.Email, req.SetupToken)
 	if err != nil {
 		mapErr(c, err)
 		return
@@ -120,6 +121,8 @@ func mapErr(c *gin.Context, err error) {
 	case errors.Is(err, apperr.ErrAccountLocked):
 		// 登录失败锁定（429 + 剩余分钟），与 IP 限流的 429 文案区分
 		fail(c, http.StatusTooManyRequests, err.Error())
+	case errors.Is(err, apperr.ErrSetupRequired):
+		fail(c, http.StatusForbidden, err.Error())
 	case errors.Is(err, apperr.ErrBanned):
 		fail(c, http.StatusForbidden, err.Error())
 	default:

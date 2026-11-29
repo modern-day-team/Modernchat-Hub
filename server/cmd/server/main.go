@@ -3,6 +3,8 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -38,13 +40,27 @@ func main() {
 	// 服务凭据加解密器：CRED_SECRET 未配置时由 JWT_SECRET 独立前缀派生
 	box := crypto.NewBox(cfg.CredSecret, cfg.JWTSecret)
 
+	users := store.NewUserStore(db)
+
+	// 安装令牌：未配置 SETUP_TOKEN 且库中尚无用户时，随机生成一个并记入日志，
+	// 首个注册账号须携带它才能成为 admin（防止全新部署被抢先注册接管）。
+	if cfg.SetupToken == "" {
+		if n, err := users.Count(); err == nil && n == 0 {
+			b := make([]byte, 16)
+			if _, rerr := rand.Read(b); rerr == nil {
+				cfg.SetupToken = hex.EncodeToString(b)
+				slog.Warn("未配置 SETUP_TOKEN，已生成安装令牌：首个注册账号请在注册请求中携带它成为管理员", "setup_token", cfg.SetupToken)
+			}
+		}
+	}
+
 	// 只设读头/空闲超时，不设 ReadTimeout / WriteTimeout（与主仓库同口径）：
 	// 未来 WebSocket 与文件上传/下载都是长连接，整体读写超时会误杀正常会话。
 	// ReadHeaderTimeout 防 Slowloris（只发一半请求头长期占连接），
 	// IdleTimeout 回收 keep-alive 空闲连接（默认无上限）。
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           router.Setup(cfg, store.NewUserStore(db), store.NewInstanceStore(db), store.NewLoginAttemptStore(db), store.NewOAuthStore(db), box),
+		Handler:           router.Setup(cfg, users, store.NewInstanceStore(db), store.NewLoginAttemptStore(db), store.NewOAuthStore(db), box),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       90 * time.Second,
 	}

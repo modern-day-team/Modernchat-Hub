@@ -6,7 +6,8 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"time"
+
+	"github.com/modern-day-team/Modernchat-Hub/server/internal/netguard"
 )
 
 // KindModernchatNew 主仓库（modern-chat-new）的服务类型标识。
@@ -40,8 +41,9 @@ type ModernchatNew struct {
 }
 
 // NewModernchatNew 构造（15s 超时：目标 Check 会在服务端拉 Release 源）。
+// 重定向经 netguard 守卫：公网目标不许被 302 带进私网/元数据（SSRF 防护）。
 func NewModernchatNew() *ModernchatNew {
-	return &ModernchatNew{http: &http.Client{Timeout: 15 * time.Second}}
+	return &ModernchatNew{http: netguard.NewSafeClient(15)}
 }
 
 // Kind 实现 Updater。

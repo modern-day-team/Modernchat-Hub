@@ -4,6 +4,7 @@ package service
 
 import (
 	"cmp"
+	"crypto/subtle"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -36,18 +37,19 @@ type AccountService struct {
 	lockMaxAttempts int               // 0 = 关闭
 	lockMinutes     int
 	secret          string // JWT 签名密钥（与项目组服务共享同一值即 token 互认）
+	setupToken      string // 安装令牌：首个注册账号须携带才能成为 admin
 }
 
 // NewAccountService 构造。
-func NewAccountService(users *store.UserStore, attempts LoginAttemptStore, lockMaxAttempts, lockMinutes int, secret string) *AccountService {
-	return &AccountService{users: users, attempts: attempts, lockMaxAttempts: lockMaxAttempts, lockMinutes: lockMinutes, secret: secret}
+func NewAccountService(users *store.UserStore, attempts LoginAttemptStore, lockMaxAttempts, lockMinutes int, secret, setupToken string) *AccountService {
+	return &AccountService{users: users, attempts: attempts, lockMaxAttempts: lockMaxAttempts, lockMinutes: lockMinutes, secret: secret, setupToken: setupToken}
 }
 
 // usernamePattern 用户名规则与主仓库一致：3-20 位，仅字母/数字/下划线/连字符（规格 §4）。
 var usernamePattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{3,20}$`)
 
-// Register 注册：参数校验、唯一性、首个注册者为 admin（沿用主仓库约定）、默认头像色。
-func (s *AccountService) Register(username, password, nickname string, email *string) (*model.User, error) {
+// Register 注册：参数校验、唯一性、首个注册者携安装令牌成为 admin（防抢注）、默认头像色。
+func (s *AccountService) Register(username, password, nickname string, email *string, setupToken string) (*model.User, error) {
 	if !usernamePattern.MatchString(username) || len(password) < 6 || len(password) > 72 {
 		return nil, apperr.ErrInvalidInput
 	}
@@ -82,7 +84,12 @@ func (s *AccountService) Register(username, password, nickname string, email *st
 		Email:        email,
 	}
 	if count == 0 {
-		u.Role = "admin" // 首个注册者即为管理员
+		// 首个注册者即为管理员：必须持有部署方的安装令牌（SETUP_TOKEN，
+		// 未配置时由启动流程随机生成并记日志），防止全新部署被抢先注册接管。
+		if s.setupToken == "" || subtle.ConstantTimeCompare([]byte(setupToken), []byte(s.setupToken)) != 1 {
+			return nil, apperr.ErrSetupRequired
+		}
+		u.Role = "admin"
 	}
 	if err := s.users.Create(&u); err != nil {
 		// 用户名/邮箱唯一索引兜底并发场景（TranslateError 已把方言错误转 ErrDuplicatedKey）
