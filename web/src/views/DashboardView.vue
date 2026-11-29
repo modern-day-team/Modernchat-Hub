@@ -40,6 +40,32 @@ const counts = computed(() => {
   return { total, ok, fail, unknown: total - ok - fail }
 })
 
+/** 健康分布百分比（total=0 时全为 0，避免 NaN） */
+const healthPct = computed(() => {
+  const total = counts.value.total || 1
+  return {
+    ok: Math.round((counts.value.ok / total) * 100),
+    fail: Math.round((counts.value.fail / total) * 100),
+    unknown: Math.round((counts.value.unknown / total) * 100),
+  }
+})
+
+/** 已启用 / 已停用（管理视角的分布） */
+const enabledCount = computed(() => instances.list.filter((i) => i.enabled).length)
+const disabledCount = computed(() => instances.list.length - enabledCount.value)
+
+/** 探测耗时最近一次（用于「最近探测」列的相对时间） */
+function relTime(iso?: string): string {
+  if (!iso) return t('dash.none')
+  const diff = Date.now() - new Date(iso).getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 1) return t('dash.justNow')
+  if (mins < 60) return t('dash.minutesAgo', { n: mins })
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return t('dash.hoursAgo', { n: hours })
+  return fmtTime(iso)
+}
+
 /** 一键批量探测（后端有界并发），完成即刷新统计 */
 async function checkAll() {
   if (checkingAll.value) return
@@ -127,6 +153,27 @@ async function registerOAuthClient() {
       </div>
     </div>
 
+    <!-- 健康分布条：探测覆盖率一眼可见 -->
+    <div v-if="counts.total > 0" class="mc-panel dash__health">
+      <div class="dash__health-head">
+        <span class="ui-label">{{ t('dash.healthDist') }}</span>
+        <span class="dash__health-pct">{{ healthPct.ok }}% {{ t('dash.healthy') }}</span>
+      </div>
+      <div class="dash__health-bar" role="img" :aria-label="t('dash.healthDist', { ok: counts.ok, fail: counts.fail, unknown: counts.unknown })">
+        <div class="dash__health-seg dash__health-seg--ok" :style="{ width: healthPct.ok + '%' }" />
+        <div class="dash__health-seg dash__health-seg--fail" :style="{ width: healthPct.fail + '%' }" />
+        <div class="dash__health-seg dash__health-seg--unknown" :style="{ width: healthPct.unknown + '%' }" />
+      </div>
+      <div class="dash__health-legend mc-row">
+        <span><i class="dash__dot dash__dot--ok" />{{ t('dash.healthy') }} {{ counts.ok }}</span>
+        <span><i class="dash__dot dash__dot--fail" />{{ t('dash.abnormal') }} {{ counts.fail }}</span>
+        <span><i class="dash__dot dash__dot--unknown" />{{ t('dash.unknown') }} {{ counts.unknown }}</span>
+        <span class="dash__health-enabled">
+          {{ t('dash.enabled', { n: enabledCount }) }} · {{ t('dash.disabled', { n: disabledCount }) }}
+        </span>
+      </div>
+    </div>
+
     <!-- 服务状态简表 -->
     <div class="mc-panel dash__panel">
       <!-- 加载失败：页面级错误态 + 重试 -->
@@ -151,14 +198,22 @@ async function registerOAuthClient() {
               <th>{{ t('dash.status') }}</th>
               <th>{{ t('dash.version') }}</th>
               <th>{{ t('dash.lastCheck') }}</th>
+              <th>{{ t('svc.kind') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="inst in instances.list" :key="inst.id">
-              <td class="dash__name">{{ inst.name }}</td>
+              <td class="dash__name">
+                <span class="dash__name-text">{{ inst.name }}</span>
+                <UiTag v-if="!inst.enabled" theme="default" variant="outline" size="small">{{ t('dash.disabled') }}</UiTag>
+              </td>
               <td><UiTag :theme="statusTheme(inst.lastStatus)">{{ statusText(inst.lastStatus) }}</UiTag></td>
-              <td>{{ inst.lastVersion ?? '—' }}</td>
-              <td class="dash__time">{{ fmtTime(inst.lastCheckAt) }}</td>
+              <td>
+                <span v-if="inst.lastVersion">{{ inst.lastVersion }}</span>
+                <span v-else class="dash__time">{{ t('dash.versionUnknown') }}</span>
+              </td>
+              <td class="dash__time">{{ relTime(inst.lastCheckAt) }}</td>
+              <td class="dash__time">{{ inst.kind === 'modernchat-new' ? t('svc.kindModernchatNew') : t('svc.kindGeneric') }}</td>
             </tr>
           </tbody>
         </table>
@@ -262,6 +317,91 @@ async function registerOAuthClient() {
 .dash__time {
   color: var(--td-text-color-secondary);
   font-size: var(--mc-fs-sm);
+}
+
+.dash__name-text {
+  font-weight: 500;
+}
+
+/* 健康分布条 */
+.dash__health {
+  padding: var(--mc-sp-4) var(--mc-sp-5);
+}
+
+.dash__health-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--mc-sp-2);
+}
+
+.dash__health-pct {
+  font-size: var(--mc-fs-sm);
+  color: var(--td-success-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.dash__health-bar {
+  display: flex;
+  height: 8px;
+  border-radius: var(--mc-radius-pill);
+  overflow: hidden;
+  background: var(--td-bg-color-component);
+}
+
+.dash__health-seg {
+  height: 100%;
+  transition: width var(--mc-dur-slow) var(--mc-ease-out);
+}
+
+.dash__health-seg--ok {
+  background: var(--td-success-color);
+}
+
+.dash__health-seg--fail {
+  background: var(--td-error-color);
+}
+
+.dash__health-seg--unknown {
+  background: var(--td-gray-color-3);
+}
+
+.dash__health-legend {
+  margin-top: var(--mc-sp-2);
+  font-size: var(--mc-fs-sm);
+  color: var(--td-text-color-secondary);
+  gap: var(--mc-sp-4);
+  flex-wrap: wrap;
+}
+
+.dash__health-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dash__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dash__dot--ok {
+  background: var(--td-success-color);
+}
+
+.dash__dot--fail {
+  background: var(--td-error-color);
+}
+
+.dash__dot--unknown {
+  background: var(--td-gray-color-3);
+}
+
+.dash__health-enabled {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 .dash__empty {

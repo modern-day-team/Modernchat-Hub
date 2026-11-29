@@ -80,7 +80,11 @@ const cls = computed(() => [
   sizeCls.value,
   themeCls.value,
   props.block ? 'w-full' : '',
-  props.disabled || props.loading ? 'opacity-50 cursor-not-allowed pointer-events-none' : 'cursor-pointer',
+  props.disabled
+    ? 'opacity-60 grayscale cursor-not-allowed pointer-events-none border-line bg-active text-ink-3'
+    : props.loading
+      ? 'opacity-70 cursor-wait pointer-events-none'
+      : 'cursor-pointer',
 ])
 
 function onClick(e: MouseEvent) {

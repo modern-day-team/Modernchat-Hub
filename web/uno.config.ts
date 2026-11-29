@@ -1,4 +1,4 @@
-import { defineConfig, presetWind3 } from 'unocss'
+import { defineConfig, presetWind3, presetIcons } from 'unocss'
 
 /**
  * UnoCSS 配置（与主仓库 Modernchat-new 同体系）
@@ -8,9 +8,13 @@ import { defineConfig, presetWind3 } from 'unocss'
  * - 原子类与手写样式取同一套色值，未来可整站换肤
  *
  * 用法示例：`bg-surface text-ink-2 border-line rounded-lg px-3 py-2`
+ * 图标示例：`<i class="i-lucide-eye" />`（任意 Iconify 图标集按需加载，颜色继承 currentColor）
  */
 export default defineConfig({
-  presets: [presetWind3()],
+  presets: [
+    presetWind3(),
+    presetIcons({ scale: 1.15, extraProperties: { display: 'inline-block', 'vertical-align': 'middle' } }),
+  ],
   theme: {
     colors: {
       // 品牌
@@ -47,6 +51,7 @@ export default defineConfig({
       'brand-ring': 'color-mix(in srgb, var(--td-brand-color) 45%, transparent)',
       'danger-soft': 'color-mix(in srgb, var(--td-error-color) 12%, transparent)',
       'danger-line': 'color-mix(in srgb, var(--td-error-color) 40%, transparent)',
+      'danger-line-strong': 'var(--td-error-color)',
       'success-soft': 'color-mix(in srgb, var(--td-success-color) 12%, transparent)',
       'success-line': 'color-mix(in srgb, var(--td-success-color) 40%, transparent)',
       'warning-soft': 'color-mix(in srgb, var(--td-warning-color) 12%, transparent)',

@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
+import AuthSplit from '@/components/auth/AuthSplit.vue'
 import { Form as TForm, FormItem as TFormItem, MessagePlugin } from 'tdesign-vue-next'
 import type { FormProps } from 'tdesign-vue-next'
 
@@ -17,12 +18,14 @@ const auth = useAuthStore()
 
 const form = reactive({ username: '', password: '' })
 const loading = ref(false)
+// 密码可见性切换
+const showPwd = ref(false)
 /* 提交失败的内联错误：比 toast 更靠近表单且不自动消失（toast 仍保留给全局观察） */
 const error = ref('')
 
 const rules: FormProps['rules'] = {
-  username: [{ required: true, message: t('auth.required') }],
-  password: [{ required: true, message: t('auth.required') }],
+  username: [{ required: true, message: t('auth.usernameRequired') }],
+  password: [{ required: true, message: t('auth.passwordRequired') }],
 }
 
 /** 登录成功后回来源页（client 在 401 时会带 ?redirect=... 回来） */
@@ -51,6 +54,7 @@ function onSubmit({ validateResult }: { validateResult: boolean | Record<string,
 </script>
 
 <template>
+  <AuthSplit app-name="ModernChat Hub" mark-text="H" :subtitle="t('app.subtitle')" :facts="[t('auth.fact1'), t('auth.fact2'), t('auth.fact3')]">
   <main class="auth-card">
     <div class="auth-card__brand">
       <span class="auth-card__logo" aria-hidden="true">H</span>
@@ -67,14 +71,29 @@ function onSubmit({ validateResult }: { validateResult: boolean | Record<string,
 
     <TForm :data="form" :rules="rules" label-width="0" @submit="onSubmit">
       <TFormItem name="username">
-        <UiInput v-model="form.username" :placeholder="t('auth.username')" :aria-label="t('auth.username')" clearable />
+        <label class="field-label" for="f-username">{{ t('auth.username') }}</label>
+        <UiInput id="f-username" size="large" v-model="form.username" :placeholder="t('auth.username')" :aria-label="t('auth.username')" clearable />
       </TFormItem>
       <TFormItem name="password">
-        <UiInput v-model="form.password" type="password" :placeholder="t('auth.password')" :aria-label="t('auth.password')" clearable />
+        <label class="field-label" for="f-password">{{ t('auth.password') }}</label>
+        <UiInput id="f-password"
+          size="large"
+          v-model="form.password"
+          :type="showPwd ? 'text' : 'password'"
+          :placeholder="t('auth.password')"
+          :aria-label="t('auth.password')"
+          clearable
+        >
+          <template #suffix>
+            <button type="button" class="eye-btn" :aria-label="showPwd ? t('auth.hidePwd') : t('auth.showPwd')" :aria-pressed="showPwd" @click="showPwd = !showPwd">
+              <i :class="showPwd ? 'i-lucide-eye' : 'i-lucide-eye-off'" aria-hidden="true" />
+            </button>
+          </template>
+        </UiInput>
       </TFormItem>
       <!-- 提交失败的持久内联提示（错误说明靠近表单，不随 toast 消失） -->
       <p v-if="error" class="auth-card__error" role="alert">{{ error }}</p>
-      <UiButton theme="primary" type="submit" block :loading="loading">
+      <UiButton theme="primary" type="submit" block size="large" :loading="loading" class="auth-card__submit">
         {{ t('auth.login') }}
       </UiButton>
     </TForm>
@@ -84,25 +103,24 @@ function onSubmit({ validateResult }: { validateResult: boolean | Record<string,
     </div>
     <router-link to="/register" class="auth-card__link">{{ t('auth.toRegister') }}</router-link>
   </main>
+  </AuthSplit>
 </template>
 
 <style scoped>
 /* 卡片宽度由 App.vue 外层的 .mc-container--narrow（400 档容器）统一限宽 */
+/* 表单列的表面由 AuthSplit 分屏容器提供，卡片本身只负责内容宽度 */
 .auth-card {
   width: 100%;
-  background: var(--td-bg-color-container);
-  border: 1px solid var(--mc-hairline);
-  border-radius: var(--mc-radius-lg);
-  box-shadow: var(--mc-elev-2);
-  padding: var(--mc-sp-6) var(--mc-sp-6) var(--mc-sp-5);
+  max-width: 380px;
+  margin-inline: auto;
 }
 
 .auth-card__brand {
   display: flex;
   align-items: center;
   gap: var(--mc-sp-2);
-  padding-bottom: var(--mc-sp-4);
-  margin-bottom: var(--mc-sp-5);
+  padding-bottom: var(--mc-sp-5);
+  margin-bottom: var(--mc-sp-6);
   border-bottom: 1px solid var(--mc-hairline);
 }
 
@@ -132,7 +150,7 @@ function onSubmit({ validateResult }: { validateResult: boolean | Record<string,
 }
 
 .auth-card__header {
-  margin-bottom: var(--mc-sp-5);
+  margin-bottom: var(--mc-sp-6);
 }
 
 .auth-card__title {
@@ -150,6 +168,46 @@ function onSubmit({ validateResult }: { validateResult: boolean | Record<string,
   color: var(--td-text-color-secondary);
 }
 
+/* 表单项间距放宽一格（与注册页一致） */
+:deep(.t-form__item) {
+  margin-bottom: var(--mc-sp-5);
+}
+
+/* 校验错误文案与输入框拉开一点，避免贴脸 */
+:deep(.t-input__extra) {
+  margin-top: var(--mc-sp-2);
+}
+
+.auth-card__submit {
+  margin-top: var(--mc-sp-6); /* 再降一档：与错误提示/密码框拉开 */
+}
+
+/* 密码可见性切换按钮（UiInput #suffix 内） */
+.eye-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px; /* 触控热区 */
+  height: 28px;
+  margin-right: calc(var(--mc-sp-1) * -1);
+  font-size: 16px;
+  border: none;
+  border-radius: var(--mc-radius-sm);
+  background: transparent;
+  color: var(--td-text-color-secondary);
+  cursor: pointer;
+}
+
+.eye-btn:hover {
+  color: var(--td-text-color-primary);
+  background: var(--td-bg-color-container-hover);
+}
+
+.eye-btn:focus-visible {
+  outline: 2px solid var(--td-brand-color);
+  outline-offset: 1px;
+}
+
 .auth-card__error {
   margin: 0 0 var(--mc-sp-3);
   padding: var(--mc-sp-2) var(--mc-sp-3);
@@ -164,7 +222,7 @@ function onSubmit({ validateResult }: { validateResult: boolean | Record<string,
   display: flex;
   align-items: center;
   gap: var(--mc-sp-2);
-  margin: var(--mc-sp-5) 0 var(--mc-sp-3);
+  margin: var(--mc-sp-8) 0 var(--mc-sp-4);
   color: var(--td-text-color-placeholder);
   font-size: var(--mc-fs-sm);
 }
@@ -181,6 +239,7 @@ function onSubmit({ validateResult }: { validateResult: boolean | Record<string,
   display: block;
   text-align: center;
   font-size: var(--mc-fs-sm);
-  font-weight: 500;
+  font-weight: 600; /* 主操作链接：比占位提示更重的一档 */
+  color: var(--td-brand-color);
 }
 </style>

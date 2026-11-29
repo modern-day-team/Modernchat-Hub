@@ -24,8 +24,12 @@ a {
   --mc-brand-soft: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
   --mc-brand-ring: color-mix(in srgb, var(--td-brand-color) 24%, transparent);
   --mc-warning-soft: color-mix(in srgb, var(--td-warning-color) 12%, transparent);
-  /* 模态/抽屉遮罩：亮暗共用同一压黑值，只在这里调 */
-  --mc-overlay: rgba(0, 0, 0, 0.4);
+  /* 模态/抽屉遮罩：亮暗共用同一压黑值，只在这里调（与基准仓库同值 0.45） */
+  --mc-overlay: rgba(0, 0, 0, 0.45);
+  /* 深底浮层（tooltip 等）：比遮罩更实，保证文字对比度，亮暗共用 */
+  --mc-overlay-strong: rgba(24, 24, 26, 0.94);
+  /* 灯箱底：全屏看图需要比普通遮罩更暗的底，亮暗共用 */
+  --mc-overlay-deep: rgba(0, 0, 0, 0.82);
   /* 等宽字体：仅限真实代码 / 日志 / 密码原文场景，界面文案一律继承正文字体 */
   --mc-font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
 
@@ -119,4 +123,32 @@ body {
     sans-serif;
   /* 数字用 tabular-nums（家族约定） */
   font-variant-numeric: tabular-nums;
+}
+
+/* 按压微交互：按钮下沉 1px（设计稿「刻度」口径）；reduced-motion 禁用 */
+.ui-btn:active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-btn:active {
+    transform: none;
+  }
+}
+
+/* 表单字段标签（认证页用，位于输入框上方） */
+.field-label {
+  display: block;
+  width: 100%; /* 独占一行：TDesign 控件容器是 flex 行布局，不加会挤成窄列纵向折行 */
+  flex: 1 0 100%;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--td-text-color-secondary);
+  margin-bottom: 7px;
+}
+
+/* 标签 + 输入框纵向排列（label 满行换行） */
+.t-form__controls-content {
+  flex-wrap: wrap;
 }

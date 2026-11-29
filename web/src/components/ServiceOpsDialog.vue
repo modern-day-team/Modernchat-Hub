@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { MessagePlugin } from 'tdesign-vue-next'
 
@@ -30,6 +30,13 @@ const tab = ref<'plugins' | 'announce' | 'audits' | 'settings'>('plugins')
 const loading = ref(false)
 const plugins = ref<TargetAdminPlugin[]>([])
 const audits = ref<TargetAdminAudit[]>([])
+/** 审计筛选：按操作类型过滤（目标端无服务端筛选，前端就地过滤） */
+const auditFilter = ref('')
+const filteredAudits = computed(() => {
+  if (!auditFilter.value) return audits.value
+  return audits.value.filter((a) => a.action === auditFilter.value)
+})
+const auditActions = computed(() => [...new Set(audits.value.map((a) => a.action))])
 const announceContent = ref('')
 const announcing = ref(false)
 const settingsText = ref('')
@@ -146,11 +153,39 @@ function close() {
     @update:visible="close"
   >
     <div class="ops">
-      <div class="ops__tabs">
-        <UiButton variant="text" size="small" @click="tab = 'plugins'">{{ t('ops.plugins') }}</UiButton>
-        <UiButton variant="text" size="small" @click="tab = 'announce'">{{ t('ops.announce') }}</UiButton>
-        <UiButton variant="text" size="small" @click="tab = 'audits'">{{ t('ops.audits') }}</UiButton>
-        <UiButton variant="text" size="small" @click="tab = 'settings'">{{ t('ops.settings') }}</UiButton>
+      <div class="ops__tabs" role="tablist" aria-label="ops sections">
+        <UiButton
+          variant="text"
+          size="small"
+          role="tab"
+          :aria-selected="tab === 'plugins'"
+          :class="{ 'ops__tab--active': tab === 'plugins' }"
+          @click="tab = 'plugins'"
+        >{{ t('ops.plugins') }}</UiButton>
+        <UiButton
+          variant="text"
+          size="small"
+          role="tab"
+          :aria-selected="tab === 'announce'"
+          :class="{ 'ops__tab--active': tab === 'announce' }"
+          @click="tab = 'announce'"
+        >{{ t('ops.announce') }}</UiButton>
+        <UiButton
+          variant="text"
+          size="small"
+          role="tab"
+          :aria-selected="tab === 'audits'"
+          :class="{ 'ops__tab--active': tab === 'audits' }"
+          @click="tab = 'audits'"
+        >{{ t('ops.audits') }}</UiButton>
+        <UiButton
+          variant="text"
+          size="small"
+          role="tab"
+          :aria-selected="tab === 'settings'"
+          :class="{ 'ops__tab--active': tab === 'settings' }"
+          @click="tab = 'settings'"
+        >{{ t('ops.settings') }}</UiButton>
         <UiButton variant="text" size="small" :loading="loading" @click="reload">{{ t('common.refresh') }}</UiButton>
       </div>
 
@@ -178,6 +213,9 @@ function close() {
           rows="5"
           :placeholder="t('ops.announcePlaceholder')"
         />
+        <div class="ops__count">
+          {{ announceContent.trim().length }} / 500
+        </div>
         <div class="ops__actions">
           <UiButton theme="primary" :loading="announcing" @click="sendAnnounce">
             {{ t('ops.send') }}
@@ -186,8 +224,15 @@ function close() {
       </div>
 
       <div v-else-if="tab === 'audits'" class="ops__panel">
-        <p v-if="!audits.length" class="ops__empty">{{ t('ops.empty') }}</p>
-        <div v-for="a in audits" :key="a.id" class="ops__row">
+        <div class="ops__filter">
+          <select v-model="auditFilter" class="ops__select" aria-label="filter audits">
+            <option value="">{{ t('ops.allActions') }}</option>
+            <option v-for="act in auditActions" :key="act" :value="act">{{ act }}</option>
+          </select>
+          <span class="ops__meta">{{ audits.length }} {{ t('ops.auditTotal') }}</span>
+        </div>
+        <p v-if="!filteredAudits.length" class="ops__empty">{{ t('ops.empty') }}</p>
+        <div v-for="a in filteredAudits" :key="a.id" class="ops__row">
           <div>
             <strong>{{ a.action }}</strong>
             <span class="ops__meta">
@@ -218,6 +263,42 @@ function close() {
   gap: 8px;
   align-items: center;
   margin-bottom: 12px;
+}
+
+.ops__tab--active {
+  color: var(--td-brand-color);
+  font-weight: 600;
+}
+
+.ops__filter {
+  display: flex;
+  align-items: center;
+  gap: var(--mc-sp-3);
+  margin-bottom: var(--mc-sp-2);
+}
+
+.ops__select {
+  height: 2rem;
+  padding: 0 10px;
+  border: 1px solid var(--mc-hairline);
+  border-radius: var(--mc-radius-sm);
+  background: var(--td-bg-color-container);
+  color: var(--td-text-color-primary);
+  font-size: var(--mc-fs-sm);
+  cursor: pointer;
+}
+
+.ops__select:focus-visible {
+  outline: 2px solid var(--td-brand-color);
+  outline-offset: 2px;
+}
+
+.ops__count {
+  margin-top: var(--mc-sp-1);
+  font-size: var(--mc-fs-sm);
+  color: var(--mc-text-faint);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .ops__panel {

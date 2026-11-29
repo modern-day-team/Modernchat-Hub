@@ -28,7 +28,7 @@ export interface ServiceUpsert {
 /** 认证端点（RESTful v1：POST /users 注册、POST /sessions 登录） */
 export const authApi = {
   /** 注册：后端 201 返回用户本体（不含 token），前端随后自动登录 */
-  register: (body: { username: string; password: string; nickname: string; email?: string }) =>
+  register: (body: { username: string; password: string; nickname: string; email?: string; setupToken?: string }) =>
     // 公开接口：与登录态无关，不带 Authorization、401 也不清会话
     http.post<User>('/users', body, { skipAuth: true }),
   login: (body: { username: string; password: string }) =>

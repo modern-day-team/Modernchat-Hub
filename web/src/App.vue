@@ -41,10 +41,8 @@ async function logout() {
 <template>
   <div v-if="bare" class="app-bare">
     <div class="app-bare__glow" aria-hidden="true" />
-    <!-- 认证卡片限宽走五档容器里的 narrow（--mc-container-narrow） -->
-    <div class="mc-container mc-container--narrow">
-      <router-view />
-    </div>
+    <!-- 认证页用分屏骨架（AuthSplit 自带 920px 限宽与留白），这里不再套容器 -->
+    <router-view />
   </div>
   <div v-else class="app-shell">
     <aside class="app-side">
@@ -115,8 +113,8 @@ async function logout() {
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 左右留白交给 .mc-container（= 槽宽），这里只给上下留白，免得窄屏两侧叠成双份 */
-  padding: var(--mc-page-y) 0;
+  /* 左右留白走槽宽（分屏卡自带限宽居中），上下走页面节奏 */
+  padding: var(--mc-page-y) var(--mc-gutter);
   overflow: hidden;
   background:
     radial-gradient(50% 40% at 50% 0%, var(--mc-brand-soft), transparent 70%),
