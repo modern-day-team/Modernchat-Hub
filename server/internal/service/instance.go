@@ -54,10 +54,10 @@ type adapterResolver interface {
 
 // InstanceService 服务实例业务：注册/编辑/探测/更新编排的规则唯一归属地。
 type InstanceService struct {
-	repo          instanceRepo
-	box           *crypto.Box
-	updates       adapterResolver // 只依赖窄接口，不再绑定 *adapter.Registry 具体实现
-	allowPrivate  bool            // 允许私网 BaseURL（本地开发）；false 时注册即拒绝
+	repo         instanceRepo
+	box          *crypto.Box
+	updates      adapterResolver // 只依赖窄接口，不再绑定 *adapter.Registry 具体实现
+	allowPrivate bool            // 允许私网 BaseURL（本地开发）；false 时注册即拒绝
 }
 
 // NewInstanceService 构造。

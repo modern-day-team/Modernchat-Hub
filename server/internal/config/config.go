@@ -40,13 +40,13 @@ type Config struct {
 func Load() (Config, error) {
 	_ = godotenv.Load()
 	cfg := Config{
-		Port:         getEnv("PORT", "8091"),
-		DBDSN:        getEnv("DB_DSN", "root:modernchat_hub_dev@tcp(127.0.0.1:3308)/modernchat_hub?charset=utf8mb4&parseTime=true&loc=Local"),
-		JWTSecret:    os.Getenv("JWT_SECRET"),
-		CookieSecure: getEnv("COOKIE_SECURE", "false") == "true",
-		CredSecret:   os.Getenv("CRED_SECRET"),
-		GinMode:      getEnv("GIN_MODE", "release"),
-		SetupToken:   os.Getenv("SETUP_TOKEN"),
+		Port:                getEnv("PORT", "8091"),
+		DBDSN:               getEnv("DB_DSN", "root:modernchat_hub_dev@tcp(127.0.0.1:3308)/modernchat_hub?charset=utf8mb4&parseTime=true&loc=Local"),
+		JWTSecret:           os.Getenv("JWT_SECRET"),
+		CookieSecure:        getEnv("COOKIE_SECURE", "false") == "true",
+		CredSecret:          os.Getenv("CRED_SECRET"),
+		GinMode:             getEnv("GIN_MODE", "release"),
+		SetupToken:          os.Getenv("SETUP_TOKEN"),
 		AllowPrivateTargets: getEnv("ALLOW_PRIVATE_TARGETS", "false") == "true",
 	}
 	cfg.TrustedProxies = parseTrustedProxies()
