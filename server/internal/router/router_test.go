@@ -22,7 +22,7 @@ func setupTestRouter() *gin.Engine {
 		LoginMaxAttempts: 5,
 		LoginLockMinutes: 15,
 	}
-	return Setup(cfg, nil, nil, nil, nil, crypto.NewBox("", cfg.JWTSecret))
+	return Setup(cfg, nil, nil, nil, nil, nil, crypto.NewBox("", cfg.JWTSecret))
 }
 
 func request(r *gin.Engine, method, path string, body string) *httptest.ResponseRecorder {

@@ -1,10 +1,27 @@
 # Modernchat-Hub Nginx 示例：前端静态资源 + /api 反向代理。
 # 端口仅作示例，实际部署按环境注入；Hub 默认 API :8091。
+# 生产必须走 HTTPS：80 跳转 443，443 配 TLS 证书；COOKIE_SECURE=true 配合下发 Secure cookie。
+
+# 80 → 443 跳转
 server {
     listen 80;
     server_name _;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name _;
     root /opt/modernchat-hub/web/dist;
     index index.html;
+
+    # TLS（生产必填；证书路径按实际部署调整）
+    ssl_certificate     /etc/letsencrypt/live/your-domain/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/your-domain/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    add_header Strict-Transport-Security "max-age=31536000" always;
 
     # gzip_static 直接发送 npm run build 生成的 .gz，零运行时 CPU；
     # 没有预压缩文件时回落到 gzip 实时压缩。

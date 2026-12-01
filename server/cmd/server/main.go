@@ -60,7 +60,7 @@ func main() {
 	// IdleTimeout 回收 keep-alive 空闲连接（默认无上限）。
 	srv := &http.Server{
 		Addr:              ":" + cfg.Port,
-		Handler:           router.Setup(cfg, users, store.NewInstanceStore(db), store.NewLoginAttemptStore(db), store.NewOAuthStore(db), box),
+		Handler:           router.Setup(cfg, users, store.NewInstanceStore(db), store.NewLoginAttemptStore(db), store.NewOAuthStore(db), store.NewAuditStore(db), box),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       90 * time.Second,
 	}

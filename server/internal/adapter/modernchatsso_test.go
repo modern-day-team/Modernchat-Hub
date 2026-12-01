@@ -19,7 +19,7 @@ func TestSSOCheck(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatSSO()
+	a := NewModernchatSSO(true)
 	res, err := a.Check(ts.URL, "admin-token")
 	if err != nil {
 		t.Fatalf("Check() 出错: %v", err)
@@ -57,7 +57,7 @@ func TestSSOStatus(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatSSO()
+	a := NewModernchatSSO(true)
 	s, err := a.Status(ts.URL, "t")
 	if err != nil {
 		t.Fatalf("Status() 出错: %v", err)
@@ -86,7 +86,7 @@ func TestSSOStart(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatSSO()
+	a := NewModernchatSSO(true)
 	if err := a.Start(ts.URL, "t"); err != nil {
 		t.Fatalf("Start() 出错: %v", err)
 	}
@@ -103,7 +103,7 @@ func TestSSOStartBusy(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatSSO()
+	a := NewModernchatSSO(true)
 	err := a.Start(ts.URL, "t")
 	if !errors.Is(err, apperr.ErrUpdateBusy) {
 		t.Fatalf("409 应归一为 ErrUpdateBusy: %v", err)
@@ -118,7 +118,7 @@ func TestSSOStartUnavailable(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatSSO()
+	a := NewModernchatSSO(true)
 	err := a.Start(ts.URL, "t")
 	if !errors.Is(err, apperr.ErrUpdateUnsupported) {
 		t.Fatalf("400 应归一为 ErrUpdateUnsupported: %v", err)
@@ -136,7 +136,7 @@ func TestSSOUnauth(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatSSO()
+	a := NewModernchatSSO(true)
 	if _, err := a.Status(ts.URL, "expired"); !errors.Is(err, apperr.ErrTargetAuth) {
 		t.Fatalf("401 应归一为 ErrTargetAuth: %v", err)
 	}

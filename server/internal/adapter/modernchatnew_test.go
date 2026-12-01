@@ -29,7 +29,7 @@ func TestCheckAvailable(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatNew()
+	a := NewModernchatNew(true)
 	res, err := a.Check(ts.URL, "admin-token")
 	if err != nil {
 		t.Fatalf("Check() 出错: %v", err)
@@ -65,7 +65,7 @@ func TestStatusMapping(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatNew()
+	a := NewModernchatNew(true)
 	s, err := a.Status(ts.URL, "t")
 	if err != nil {
 		t.Fatalf("Status() 出错: %v", err)
@@ -86,7 +86,7 @@ func TestStartOK(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatNew()
+	a := NewModernchatNew(true)
 	if err := a.Start(ts.URL, "t"); err != nil {
 		t.Fatalf("Start() 出错: %v", err)
 	}
@@ -115,7 +115,7 @@ func TestTargetErrorMapping(t *testing.T) {
 			w.WriteHeader(tc.status)
 			_, _ = w.Write([]byte(tc.body))
 		}))
-		a := NewModernchatNew()
+		a := NewModernchatNew(true)
 		_, err := a.Check(ts.URL, "t")
 		ts.Close()
 		if !errors.Is(err, tc.wantErr) {
@@ -132,7 +132,7 @@ func TestTargetUnreachable(t *testing.T) {
 	url := ts.URL
 	ts.Close() // 先关闭制造不可达
 
-	a := NewModernchatNew()
+	a := NewModernchatNew(true)
 	if _, err := a.Check(url, ""); !errors.Is(err, apperr.ErrTargetUnreachable) {
 		t.Fatalf("不可达应返回 ErrTargetUnreachable: %v", err)
 	}
@@ -152,7 +152,7 @@ func TestAdminStatsMapping(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatNew()
+	a := NewModernchatNew(true)
 	s, err := a.Stats(ts.URL, "admin-token")
 	if err != nil {
 		t.Fatalf("Stats() 出错: %v", err)
@@ -177,7 +177,7 @@ func TestAdminUsersMapping(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatNew()
+	a := NewModernchatNew(true)
 	p, err := a.Users(ts.URL, "t", 2, 50, "ali", "user", "banned")
 	if err != nil {
 		t.Fatalf("Users() 出错: %v", err)
@@ -220,7 +220,7 @@ func TestAdminActions(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatNew()
+	a := NewModernchatNew(true)
 	if err := a.Ban(ts.URL, "t", 7, 3, "违规"); err != nil {
 		t.Fatalf("Ban() 出错: %v", err)
 	}
@@ -259,7 +259,7 @@ func TestAdminBanNotConfirmed(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	a := NewModernchatNew()
+	a := NewModernchatNew(true)
 	if err := a.Ban(ts.URL, "t", 7, 7, ""); err == nil {
 		t.Fatal("目标返回 ok=false 时 Ban 应报错")
 	}

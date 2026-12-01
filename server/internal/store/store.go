@@ -33,6 +33,7 @@ func Open(dsn string, autoMigrate bool) (*gorm.DB, error) {
 		if err := db.AutoMigrate(
 			&model.User{}, &model.ServiceInstance{}, &model.LoginAttempt{},
 			&model.OAuthClient{}, &model.OAuthCode{}, &model.OAuthToken{},
+			&model.AuditLog{},
 		); err != nil {
 			return nil, err
 		}

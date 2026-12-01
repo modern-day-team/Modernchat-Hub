@@ -4,6 +4,7 @@
 package netguard
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
@@ -70,10 +71,47 @@ func RedirectGuard(maxHops int) func(*http.Request, []*http.Request) error {
 	}
 }
 
-// NewSafeClient 构造带重定向守卫的 HTTP 客户端。
-func NewSafeClient(timeoutSeconds int) *http.Client {
+// safeDialer 共享拨号器：DialContext 在连接时解析并校验目标 IP，
+// 防 DNS rebinding（注册时校验的是当时的解析结果，恶意 DNS 可在请求时改解析到私网）。
+type safeDialer struct{ allowPrivate bool }
+
+func (d *safeDialer) DialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	hostname, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		hostname = addr
+	}
+	if !d.allowPrivate {
+		if ip := net.ParseIP(hostname); ip != nil {
+			// 字面 IP：直接判私网。
+			if IsPrivateIP(ip) {
+				return nil, errors.New("SSRF 防护：拨号目标是私网地址，已拒绝")
+			}
+		} else {
+			// 域名：解析后逐个 IP 校验，任一私网即拒绝（fail-closed，防 DNS rebinding）。
+			ips, err := net.DefaultResolver.LookupIP(ctx, network, hostname)
+			if err != nil {
+				return nil, err
+			}
+			for _, ip := range ips {
+				if IsPrivateIP(ip) {
+					return nil, errors.New("SSRF 防护：拨号目标解析到私网地址，已拒绝")
+				}
+			}
+		}
+	}
+	dialer := &net.Dialer{Timeout: 10 * time.Second}
+	return dialer.DialContext(ctx, network, addr)
+}
+
+// NewSafeClient 构造带拨号 IP 校验与重定向守卫的 HTTP 客户端。
+// allowPrivate=true（本地联调 ALLOW_PRIVATE_TARGETS）放行私网目标；
+// 生产必须为 false，防 DNS rebinding 把公网目标解析进内网/云元数据。
+func NewSafeClient(allowPrivate bool, timeoutSeconds int) *http.Client {
 	return &http.Client{
 		Timeout:       time.Duration(timeoutSeconds) * time.Second,
+		Transport: &http.Transport{
+			DialContext: (&safeDialer{allowPrivate: allowPrivate}).DialContext,
+		},
 		CheckRedirect: RedirectGuard(3),
 	}
 }

@@ -20,7 +20,7 @@ import (
 )
 
 // Setup 装配全部路由。
-func Setup(cfg config.Config, users *store.UserStore, instances *store.InstanceStore, attempts *store.LoginAttemptStore, oauthStore *store.OAuthStore, box *crypto.Box) *gin.Engine {
+func Setup(cfg config.Config, users *store.UserStore, instances *store.InstanceStore, attempts *store.LoginAttemptStore, oauthStore *store.OAuthStore, audit *store.AuditStore, box *crypto.Box) *gin.Engine {
 	// gin.New 而非 Default：模式由 config 统一控制（release 下无 debug 告警），
 	// 中间件显式装配（Logger + Recovery）
 	r := gin.New()
@@ -69,11 +69,12 @@ func Setup(cfg config.Config, users *store.UserStore, instances *store.InstanceS
 
 	// adapter 注册表：项目组特化能力在此装配；内核不感知具体项目组服务
 	updates := adapter.NewRegistry()
-	mcn := adapter.NewModernchatNew()
+	mcn := adapter.NewModernchatNew(cfg.AllowPrivateTargets)
 	updates.RegisterUpdater(mcn)
 	updates.RegisterAdmin(mcn)
-	updates.RegisterUpdater(adapter.NewModernchatSSO()) // sso 仅接入更新编排；其管理面未代理（无对应 Adminer 注册）
+	updates.RegisterUpdater(adapter.NewModernchatSSO(cfg.AllowPrivateTargets)) // sso 仅接入更新编排；其管理面未代理（无对应 Adminer 注册）
 	instancesSvc := service.NewInstanceService(instances, box, updates, cfg.AllowPrivateTargets)
+	instancesSvc.SetAuditRepo(audit) // 实例增删改落 Hub 侧审计
 	instH := handler.NewInstanceHandler(instancesSvc, instancesSvc, instancesSvc)
 
 	v1 := r.Group("/api/v1")

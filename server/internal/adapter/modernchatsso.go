@@ -18,9 +18,9 @@ type ModernchatSSO struct {
 }
 
 // NewModernchatSSO 构造（15s 超时：目标 Check 会在服务端拉 Release 源）。
-// 重定向经 netguard 守卫：公网目标不许被 302 带进私网/元数据（SSRF 防护）。
-func NewModernchatSSO() *ModernchatSSO {
-	return &ModernchatSSO{http: netguard.NewSafeClient(15)}
+// 拨号 IP 校验 + 重定向守卫（SSRF 防护）：allowPrivate=true 放行本地联调私网目标。
+func NewModernchatSSO(allowPrivate bool) *ModernchatSSO {
+	return &ModernchatSSO{http: netguard.NewSafeClient(allowPrivate, 15)}
 }
 
 // Kind 实现 Updater。

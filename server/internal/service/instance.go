@@ -52,17 +52,40 @@ type adapterResolver interface {
 	Adminer(kind string) (adapter.Adminer, bool)
 }
 
+// auditRepo 审计写入窄接口（由 store.AuditStore 实现）；nil 时跳过落审计（单测/未注入）。
+type auditRepo interface {
+	Create(a *model.AuditLog) error
+}
+
 // InstanceService 服务实例业务：注册/编辑/探测/更新编排的规则唯一归属地。
 type InstanceService struct {
 	repo         instanceRepo
 	box          *crypto.Box
 	updates      adapterResolver // 只依赖窄接口，不再绑定 *adapter.Registry 具体实现
 	allowPrivate bool            // 允许私网 BaseURL（本地开发）；false 时注册即拒绝
+	audit        auditRepo       // 审计写入（可选，组合根注入）
 }
 
 // NewInstanceService 构造。
 func NewInstanceService(repo instanceRepo, box *crypto.Box, updates adapterResolver, allowPrivate bool) *InstanceService {
 	return &InstanceService{repo: repo, box: box, updates: updates, allowPrivate: allowPrivate}
+}
+
+// SetAuditRepo 注入审计写入（组合根调用；未注入时写操作不落审计）。
+func (s *InstanceService) SetAuditRepo(a auditRepo) { s.audit = a }
+
+// recordAudit 落一条审计；写入失败只告警不阻断业务（审计是旁路，不能因它拖垮管理操作）。
+func (s *InstanceService) recordAudit(operator string, operatorID uint, ip, action, targetType string, targetID uint, targetName, detail string) {
+	if s.audit == nil {
+		return
+	}
+	if err := s.audit.Create(&model.AuditLog{
+			OperatorID: operatorID, Operator: operator, Action: action,
+			TargetType: targetType, TargetID: targetID, TargetName: targetName,
+			IP: ip, Detail: detail,
+		}); err != nil {
+		slog.Warn("审计写入失败", "action", action, "err", err.Error())
+	}
 }
 
 // checkBaseURLPrivate 私网拦截（SSRF）：BaseURL 不得指向内网/回环/链路本地地址，
@@ -131,7 +154,8 @@ func validateNote(note string) (string, error) {
 }
 
 // Create 注册服务实例：唯一性、URL/鉴权校验，bearer 凭据加密落库。
-func (s *InstanceService) Create(kind, name, baseURL, authType, token, healthPath, versionPath string, enabled bool, note string) (*model.ServiceInstance, error) {
+// operator/ip 用于审计落库（组合根从认证中间件与请求上下文传入）。
+func (s *InstanceService) Create(kind, name, baseURL, authType, token, healthPath, versionPath string, enabled bool, note, operator string, operatorID uint, ip string) (*model.ServiceInstance, error) {
 	kind, name, baseURL, authType, healthPath, versionPath, err := validate(kind, name, baseURL, authType, healthPath, versionPath)
 	if err != nil {
 		return nil, err
@@ -177,11 +201,12 @@ func (s *InstanceService) Create(kind, name, baseURL, authType, token, healthPat
 		return nil, err
 	}
 	inst.FillHasToken()
+	s.recordAudit(operator, operatorID, ip, "create_instance", "instance", inst.ID, inst.Name, "注册服务实例")
 	return inst, nil
 }
 
 // Update 编辑实例：token 传空表示保持原凭据不变。
-func (s *InstanceService) Update(id uint, kind, name, baseURL, authType, token, healthPath, versionPath string, enabled bool, note string) (*model.ServiceInstance, error) {
+func (s *InstanceService) Update(id uint, kind, name, baseURL, authType, token, healthPath, versionPath string, enabled bool, note, operator string, operatorID uint, ip string) (*model.ServiceInstance, error) {
 	inst, err := s.getInstance(id)
 	if err != nil {
 		return nil, err
@@ -221,6 +246,7 @@ func (s *InstanceService) Update(id uint, kind, name, baseURL, authType, token, 
 		return nil, err
 	}
 	inst.FillHasToken()
+	s.recordAudit(operator, operatorID, ip, "update_instance", "instance", inst.ID, inst.Name, "编辑服务实例")
 	return inst, nil
 }
 
@@ -257,8 +283,16 @@ func (s *InstanceService) getInstance(id uint) (*model.ServiceInstance, error) {
 }
 
 // Delete 删除实例。
-func (s *InstanceService) Delete(id uint) error {
-	return s.repo.Delete(id)
+func (s *InstanceService) Delete(id uint, operator string, operatorID uint, ip string) error {
+	// 删除幂等：不存在也视为成功（与旧行为一致）。
+	if err := s.repo.Delete(id); err != nil {
+		return err
+	}
+	// 审计尽力而为：实例已不存在时不阻断删除成功。
+	if inst, err := s.repo.FindByID(id); err == nil {
+		s.recordAudit(operator, operatorID, ip, "delete_instance", "instance", id, inst.Name, "删除服务实例")
+	}
+	return nil
 }
 
 // Probe 立即探测一次：健康路径 2xx → lastStatus=ok，否则 fail；

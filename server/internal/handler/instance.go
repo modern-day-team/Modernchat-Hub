@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/modern-day-team/Modernchat-Hub/server/internal/adapter"
+	"github.com/modern-day-team/Modernchat-Hub/server/internal/middleware"
 	"github.com/modern-day-team/Modernchat-Hub/server/internal/model"
 	"github.com/modern-day-team/Modernchat-Hub/server/internal/service"
 )
@@ -19,12 +20,27 @@ import (
 // InstanceManage 消费方定义的窄接口（由 service.InstanceService 实现）。
 type InstanceManage interface {
 	List() ([]model.ServiceInstance, error)
-	Create(kind, name, baseURL, authType, token, healthPath, versionPath string, enabled bool, note string) (*model.ServiceInstance, error)
+	Create(kind, name, baseURL, authType, token, healthPath, versionPath string, enabled bool, note, operator string, operatorID uint, ip string) (*model.ServiceInstance, error)
 	Get(id uint) (*model.ServiceInstance, error)
-	Update(id uint, kind, name, baseURL, authType, token, healthPath, versionPath string, enabled bool, note string) (*model.ServiceInstance, error)
-	Delete(id uint) error
+	Update(id uint, kind, name, baseURL, authType, token, healthPath, versionPath string, enabled bool, note, operator string, operatorID uint, ip string) (*model.ServiceInstance, error)
+	Delete(id uint, operator string, operatorID uint, ip string) error
 	Probe(id uint) (*model.ServiceInstance, error)
 	ProbeAll() ([]service.ProbeAllResult, error)
+}
+
+// operatorOf / operatorIDOf 从认证中间件写入的 user 取当前管理员（审计用）。
+func operatorOf(c *gin.Context) string {
+	if u := middleware.UserFrom(c); u != nil {
+		return u.Username
+	}
+	return ""
+}
+
+func operatorIDOf(c *gin.Context) uint {
+	if u := middleware.UserFrom(c); u != nil {
+		return u.ID
+	}
+	return 0
 }
 
 // InstanceUpdater 消费方定义的窄接口：更新编排代理（由 service.InstanceService 实现）。
@@ -94,7 +110,7 @@ func (h *InstanceHandler) Create(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "参数不合法：name 与 baseUrl 必填")
 		return
 	}
-	inst, err := h.instances.Create(req.Kind, req.Name, req.BaseURL, orNone(req.AuthType), req.Token, req.HealthPath, req.VersionPath, orTrue(req.Enabled), req.Note)
+	inst, err := h.instances.Create(req.Kind, req.Name, req.BaseURL, orNone(req.AuthType), req.Token, req.HealthPath, req.VersionPath, orTrue(req.Enabled), req.Note, operatorOf(c), operatorIDOf(c), c.ClientIP())
 	if err != nil {
 		mapErr(c, err)
 		return
@@ -127,7 +143,7 @@ func (h *InstanceHandler) Update(c *gin.Context) {
 		fail(c, http.StatusBadRequest, "参数不合法：name 与 baseUrl 必填")
 		return
 	}
-	inst, err := h.instances.Update(id, req.Kind, req.Name, req.BaseURL, orNone(req.AuthType), req.Token, req.HealthPath, req.VersionPath, orTrue(req.Enabled), req.Note)
+	inst, err := h.instances.Update(id, req.Kind, req.Name, req.BaseURL, orNone(req.AuthType), req.Token, req.HealthPath, req.VersionPath, orTrue(req.Enabled), req.Note, operatorOf(c), operatorIDOf(c), c.ClientIP())
 	if err != nil {
 		mapErr(c, err)
 		return
@@ -141,7 +157,7 @@ func (h *InstanceHandler) Delete(c *gin.Context) {
 	if !ok {
 		return
 	}
-	if err := h.instances.Delete(id); err != nil {
+	if err := h.instances.Delete(id, operatorOf(c), operatorIDOf(c), c.ClientIP()); err != nil {
 		mapErr(c, err)
 		return
 	}

@@ -56,6 +56,10 @@ func Load() (Config, error) {
 	if len(cfg.JWTSecret) < 32 {
 		return cfg, fmt.Errorf("JWT_SECRET 未设置或不足 32 字节（生成：openssl rand -hex 32）")
 	}
+	// 生产（GIN_MODE=release，默认）必须 COOKIE_SECURE=true，否则 7 天 JWT cookie 走明文。
+	if !cfg.CookieSecure && cfg.GinMode == "release" {
+		fmt.Fprintln(os.Stderr, "⚠ 生产部署必须设置 COOKIE_SECURE=true，否则 mc_auth cookie 将以明文传输")
+	}
 	return cfg, nil
 }
 
