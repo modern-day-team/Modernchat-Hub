@@ -1,0 +1,311 @@
+/* ===== 认证页（登录 / 注册）共享外壳与表单样式 =====
+ * 由 AuthCard.vue 引入一次；LoginView / RegisterView 不再各写一份（原 240 行重复拷贝）。
+ * 规则：
+ * - 色值只取 --td-* / --mc-* 令牌，不写兜底 rgba；
+ * - 字号 / 圆角 / 间距 / 动效只取令牌，不写 px；
+ * - 触控目标 ≥ 44px（--mc-ctl-lg 起点 + 内边距），focus-visible 用 --mc-brand-ring。
+ * 被 AuthCard.vue 以 <style scoped src> 引入（scoped 属性选择器仍然作用于子组件根节点之外的
+ * 元素：表单内容由页面传入，页面的 <form> 根节点会继承 AuthCard 的作用域属性）。 */
+
+.auth-card {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-sp-4);
+  padding: var(--mc-sp-6) var(--mc-sp-5);
+  background: var(--td-bg-color-container);
+  /* 白卡片上的边界用更明显的一档，避免在浅色页面背景上「飘」 */
+  border: 1px solid var(--mc-hairline-strong);
+  border-radius: var(--mc-radius-lg);
+  box-shadow: var(--mc-elev-2);
+}
+
+/* 品牌块：一行内完成（图标 + 名称 + 副标题），390 宽不折行不溢出 */
+.auth-card__brand {
+  display: flex;
+  align-items: center;
+  gap: var(--mc-sp-2);
+  min-width: 0;
+}
+
+.auth-card__logo {
+  width: calc(var(--mc-ctl) + var(--mc-sp-2));
+  height: calc(var(--mc-ctl) + var(--mc-sp-2));
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--mc-radius-md);
+  background: var(--mc-brand-soft);
+  color: var(--td-brand-color);
+  font-size: var(--mc-fs-emphasis);
+  font-weight: 600;
+}
+
+.auth-card__brand-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: var(--mc-lh-snug);
+}
+
+.auth-card__product {
+  font-size: var(--mc-fs-emphasis);
+  font-weight: 600;
+  color: var(--td-text-color-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-card__tagline {
+  font-size: var(--mc-fs-caption);
+  color: var(--td-text-color-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-card__header {
+  text-align: center;
+}
+
+.auth-card__title {
+  margin: 0;
+  font-size: var(--mc-fs-heading);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: var(--mc-lh-tight);
+  color: var(--td-text-color-primary);
+}
+
+.auth-card__subtitle {
+  margin: var(--mc-sp-2) 0 0;
+  font-size: var(--mc-fs-sm);
+  line-height: var(--mc-lh-normal);
+  color: var(--td-text-color-secondary);
+}
+
+@media (min-width: 480px) {
+  .auth-card {
+    padding: var(--mc-sp-8) var(--mc-sp-6) var(--mc-sp-6);
+  }
+}
+
+/* 表单之后的附注与「去另一个页面」入口（AuthCard 默认插槽的一部分） */
+.auth-card__extra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-sp-2);
+  min-width: 0;
+}
+
+/* ===== 表单 ===== */
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-sp-4);
+  min-width: 0;
+}
+
+/* ≥640 双列：字段以 .auth-field 为单位进栅格，窄屏默认单列 */
+.auth-form__cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--mc-sp-4);
+  min-width: 0;
+}
+
+@media (min-width: 640px) {
+  .auth-form__cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-sp-1);
+  min-width: 0;
+}
+
+/* ≥640 时跨两列的字段（用户名等需要整行） */
+@media (min-width: 640px) {
+  .auth-field--wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.auth-field__label {
+  font-size: var(--mc-fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--td-text-color-secondary);
+}
+
+/* 字段级错误：贴在字段下方，读屏立即播报；错误也由输入框 invalid 属性给出红边 */
+.auth-field__error {
+  margin: 0;
+  font-size: var(--mc-fs-sm);
+  line-height: var(--mc-lh-normal);
+  color: var(--td-error-color);
+}
+
+.auth-field__hint {
+  margin: 0;
+  font-size: var(--mc-fs-sm);
+  line-height: var(--mc-lh-normal);
+  color: var(--td-text-color-secondary);
+}
+
+/* 表单级 / 提交失败的内联提示：不随 toast 消失（toast 只做操作回执） */
+.auth-notice {
+  margin: 0;
+  padding: var(--mc-sp-2) var(--mc-sp-3);
+  border-radius: var(--mc-radius-sm);
+  font-size: var(--mc-fs-sm);
+  line-height: var(--mc-lh-normal);
+  color: var(--td-text-color-secondary);
+  background: var(--td-bg-color-secondarycontainer);
+  border: 1px solid var(--mc-hairline);
+}
+
+.auth-notice.is-error {
+  color: var(--td-error-color);
+  background: var(--td-error-color-1);
+  border-color: var(--td-error-color-3);
+}
+
+.auth-notice.is-success {
+  color: var(--td-success-color);
+  background: var(--td-success-color-1);
+  border-color: var(--td-success-color-3);
+}
+
+/* 密码可见性切换：44×44 热区（原 28×28），图标仍小 */
+.eye-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  margin-right: calc(var(--mc-sp-1) * -1);
+  border: none;
+  border-radius: var(--mc-radius-sm);
+  background: transparent;
+  color: var(--td-text-color-secondary);
+  font-size: var(--mc-fs-title);
+  cursor: pointer;
+  transition: color var(--mc-dur-instant) var(--mc-ease-out);
+}
+
+.eye-btn:hover {
+  color: var(--td-text-color-primary);
+}
+
+.eye-btn:focus-visible {
+  outline: 2px solid var(--mc-brand-ring);
+  outline-offset: -2px;
+}
+
+/* 折叠区（安装令牌）：原生 <details> 语义，展开箭头只动 transform */
+.auth-adv {
+  border: 1px solid var(--mc-hairline);
+  border-radius: var(--mc-radius-sm);
+  padding: var(--mc-sp-2) var(--mc-sp-3);
+}
+
+.auth-adv__summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--mc-sp-1);
+  list-style: none;
+  cursor: pointer;
+  font-size: var(--mc-fs-sm);
+  color: var(--td-text-color-secondary);
+}
+
+.auth-adv__summary::-webkit-details-marker {
+  display: none;
+}
+
+.auth-adv__summary:hover {
+  color: var(--td-brand-color);
+}
+
+.auth-adv__summary:focus-visible {
+  outline: 2px solid var(--mc-brand-ring);
+  outline-offset: 2px;
+  border-radius: var(--mc-radius-sm);
+}
+
+.auth-adv__chevron {
+  transition: transform var(--mc-dur-instant) var(--mc-ease-out);
+}
+
+.auth-adv[open] .auth-adv__chevron {
+  transform: rotate(90deg);
+}
+
+.auth-adv__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mc-sp-2);
+  padding-top: var(--mc-sp-2);
+}
+
+.auth-form__terms {
+  margin: 0;
+  font-size: var(--mc-fs-caption);
+  line-height: var(--mc-lh-normal);
+  color: var(--td-text-color-secondary);
+  text-align: center;
+}
+
+/* 页脚：分隔线与切换链接 */
+.auth-card__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--mc-sp-2);
+  color: var(--td-text-color-secondary);
+  font-size: var(--mc-fs-sm);
+}
+
+.auth-card__divider::before,
+.auth-card__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--mc-hairline);
+}
+
+.auth-card__switch {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mc-sp-1);
+  margin-top: calc(var(--mc-sp-1) * -1);
+  font-size: var(--mc-fs-sm);
+  border-radius: var(--mc-radius-sm);
+}
+
+.auth-card__switch a {
+  font-weight: 600;
+  color: var(--td-brand-color);
+}
+
+.auth-card__switch a:focus-visible {
+  outline: 2px solid var(--mc-brand-ring);
+  outline-offset: 2px;
+  border-radius: var(--mc-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-adv__chevron {
+    transition: none;
+  }
+}

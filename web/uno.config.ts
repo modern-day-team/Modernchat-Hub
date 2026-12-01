@@ -48,7 +48,8 @@ export default defineConfig({
       'brand-soft': 'color-mix(in srgb, var(--td-brand-color) 10%, transparent)',
       'brand-line': 'color-mix(in srgb, var(--td-brand-color) 40%, transparent)',
       'brand-line-strong': 'color-mix(in srgb, var(--td-brand-color) 50%, transparent)',
-      'brand-ring': 'color-mix(in srgb, var(--td-brand-color) 45%, transparent)',
+      // 焦点环与手写 CSS 同取 --mc-brand-ring（实心品牌色），不再出现第二套 45% 档
+      'brand-ring': 'var(--mc-brand-ring)',
       'danger-soft': 'color-mix(in srgb, var(--td-error-color) 12%, transparent)',
       'danger-line': 'color-mix(in srgb, var(--td-error-color) 40%, transparent)',
       'danger-line-strong': 'var(--td-error-color)',
@@ -78,6 +79,11 @@ export default defineConfig({
     'ui-hint': 'text-[12px] leading-[1.45] text-ink-3',
     // 表单字段标签
     'ui-label': 'text-[13px] text-ink-2',
+    // 触控目标 ≥44px：底框可以更小，命中区用透明伪元素外扩到 44×44
+    // （small 按钮 28px + 上下各 8px；左右各 8px）
+    'hit-44': 'relative after:absolute after:content-[""] after:pointer-events-none after:left--8px after:right--8px after:top--8px after:bottom--8px',
+    // 图标按钮：居中放大到至少 44×44，保证 28/32px 的方块也有 44×44 命中区
+    'hit-44-square': 'relative after:absolute after:content-[""] after:pointer-events-none after:left-50% after:top-50% after:-translate-x-50% after:-translate-y-50% after:min-w-44px after:min-h-44px',
   },
   // 扫描范围（默认已覆盖 src，这里显式声明避免 node_modules 误扫）
   content: {

@@ -311,7 +311,7 @@ func (s *InstanceService) getOK(rawURL, authType, cipher string) bool {
 // path 为空时回落 /api/version（兼容存量行）。
 func (s *InstanceService) fetchVersion(base, path, authType, cipher string) *string {
 	if path == "" {
-		path = "/api/version"
+		path = DefaultVersionPath
 	}
 	resp, err := s.doGet(base+path, authType, cipher)
 	if err != nil {
@@ -411,17 +411,27 @@ func (s *InstanceService) credential(inst *model.ServiceInstance) (string, error
 	return plain, nil
 }
 
-// UpdateCheck 检查目标服务的新版本（目标本地版本 vs 其更新源最新版本）。
-func (s *InstanceService) UpdateCheck(id uint) (*adapter.UpdateCheck, error) {
+// updateContext 更新编排公共前缀：取实例 → 解析更新 adapter → 解密凭据。
+// 任一环节失败直接返回该错误，调用方原样上抛。
+func (s *InstanceService) updateContext(id uint) (*model.ServiceInstance, adapter.Updater, string, error) {
 	inst, err := s.getInstance(id)
 	if err != nil {
-		return nil, err
+		return nil, nil, "", err
 	}
 	u, err := s.resolveUpdater(inst)
 	if err != nil {
-		return nil, err
+		return nil, nil, "", err
 	}
 	token, err := s.credential(inst)
+	if err != nil {
+		return nil, nil, "", err
+	}
+	return inst, u, token, nil
+}
+
+// UpdateCheck 检查目标服务的新版本（目标本地版本 vs 其更新源最新版本）。
+func (s *InstanceService) UpdateCheck(id uint) (*adapter.UpdateCheck, error) {
+	inst, u, token, err := s.updateContext(id)
 	if err != nil {
 		return nil, err
 	}
@@ -430,15 +440,7 @@ func (s *InstanceService) UpdateCheck(id uint) (*adapter.UpdateCheck, error) {
 
 // UpdateStatus 查询目标更新任务状态（Web 端轮询）。
 func (s *InstanceService) UpdateStatus(id uint) (*adapter.UpdateStatus, error) {
-	inst, err := s.getInstance(id)
-	if err != nil {
-		return nil, err
-	}
-	u, err := s.resolveUpdater(inst)
-	if err != nil {
-		return nil, err
-	}
-	token, err := s.credential(inst)
+	inst, u, token, err := s.updateContext(id)
 	if err != nil {
 		return nil, err
 	}
@@ -447,15 +449,7 @@ func (s *InstanceService) UpdateStatus(id uint) (*adapter.UpdateStatus, error) {
 
 // UpdateStart 触发目标在线更新（异步执行；进度由 UpdateStatus 轮询）。
 func (s *InstanceService) UpdateStart(id uint) error {
-	inst, err := s.getInstance(id)
-	if err != nil {
-		return err
-	}
-	u, err := s.resolveUpdater(inst)
-	if err != nil {
-		return err
-	}
-	token, err := s.credential(inst)
+	inst, u, token, err := s.updateContext(id)
 	if err != nil {
 		return err
 	}
@@ -483,15 +477,7 @@ func (s *InstanceService) resolveAdminer(inst *model.ServiceInstance) (adapter.A
 
 // AdminStats 目标服务概览统计。
 func (s *InstanceService) AdminStats(id uint) (*adapter.AdminStats, error) {
-	inst, err := s.getInstance(id)
-	if err != nil {
-		return nil, err
-	}
-	a, err := s.resolveAdminer(inst)
-	if err != nil {
-		return nil, err
-	}
-	token, err := s.credential(inst)
+	inst, a, token, err := s.adminContext(id)
 	if err != nil {
 		return nil, err
 	}
@@ -500,15 +486,7 @@ func (s *InstanceService) AdminStats(id uint) (*adapter.AdminStats, error) {
 
 // AdminUsers 目标服务用户分页列表（筛选参数已由 handler 归一）。
 func (s *InstanceService) AdminUsers(id uint, page, pageSize int, kw, role, status string) (*adapter.AdminUserPage, error) {
-	inst, err := s.getInstance(id)
-	if err != nil {
-		return nil, err
-	}
-	a, err := s.resolveAdminer(inst)
-	if err != nil {
-		return nil, err
-	}
-	token, err := s.credential(inst)
+	inst, a, token, err := s.adminContext(id)
 	if err != nil {
 		return nil, err
 	}
@@ -517,15 +495,7 @@ func (s *InstanceService) AdminUsers(id uint, page, pageSize int, kw, role, stat
 
 // AdminBan 封禁目标用户（days=0 永久）。
 func (s *InstanceService) AdminBan(id, targetUserID uint, days int, reason string) error {
-	inst, err := s.getInstance(id)
-	if err != nil {
-		return err
-	}
-	a, err := s.resolveAdminer(inst)
-	if err != nil {
-		return err
-	}
-	token, err := s.credential(inst)
+	inst, a, token, err := s.adminContext(id)
 	if err != nil {
 		return err
 	}
@@ -539,15 +509,7 @@ func (s *InstanceService) AdminBan(id, targetUserID uint, days int, reason strin
 
 // AdminUnban 解封目标用户。
 func (s *InstanceService) AdminUnban(id, targetUserID uint) error {
-	inst, err := s.getInstance(id)
-	if err != nil {
-		return err
-	}
-	a, err := s.resolveAdminer(inst)
-	if err != nil {
-		return err
-	}
-	token, err := s.credential(inst)
+	inst, a, token, err := s.adminContext(id)
 	if err != nil {
 		return err
 	}
@@ -560,15 +522,7 @@ func (s *InstanceService) AdminUnban(id, targetUserID uint) error {
 
 // AdminKick 强制下线目标用户（不封禁），返回目标端 wasOnline。
 func (s *InstanceService) AdminKick(id, targetUserID uint) (bool, error) {
-	inst, err := s.getInstance(id)
-	if err != nil {
-		return false, err
-	}
-	a, err := s.resolveAdminer(inst)
-	if err != nil {
-		return false, err
-	}
-	token, err := s.credential(inst)
+	inst, a, token, err := s.adminContext(id)
 	if err != nil {
 		return false, err
 	}
@@ -582,15 +536,7 @@ func (s *InstanceService) AdminKick(id, targetUserID uint) (bool, error) {
 
 // AdminResetPassword 目标端随机重置密码（返回一次性明文，Hub 不落库不记日志）。
 func (s *InstanceService) AdminResetPassword(id, targetUserID uint) (string, error) {
-	inst, err := s.getInstance(id)
-	if err != nil {
-		return "", err
-	}
-	a, err := s.resolveAdminer(inst)
-	if err != nil {
-		return "", err
-	}
-	token, err := s.credential(inst)
+	inst, a, token, err := s.adminContext(id)
 	if err != nil {
 		return "", err
 	}
@@ -603,7 +549,7 @@ func (s *InstanceService) AdminResetPassword(id, targetUserID uint) (string, err
 }
 
 // adminContext 管理编排公共前缀：取实例 → 解析 adapter → 解密凭据。
-// 返回 nil 时错误已由调用方感知；仅内部复用，不改对外方法签名。
+// 任一环节失败直接返回该错误，调用方原样上抛；仅内部复用，不改对外方法签名。
 func (s *InstanceService) adminContext(id uint) (*model.ServiceInstance, adapter.Adminer, string, error) {
 	inst, err := s.getInstance(id)
 	if err != nil {

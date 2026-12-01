@@ -1,11 +1,254 @@
 /* Hub 管理面板基础样式：色值一律走 TDesign 令牌（--td-*）与 --mc-* 令牌，不写死色值（家族约定）。
  * 令牌块与主仓库 Modernchat-new 同值同注释（唯一真源在 assets/main.css，插件可直接换肤）。 */
 
+/* ===== --td-* 令牌真源（Hub 自管） =====
+ * Hub 已移除 tdesign-vue-next 整库 CSS（组件全部自研，见 main.ts），
+ * 但整站的颜色/边框/遮罩仍通过 --td-* 变量取值，所以这些变量必须在这里定义。
+ * 取值与 TDesign 1.20 的设计令牌一致（含 1–10 色阶与亮/暗两套），
+ * 亮/暗由 useTheme 写到 <html theme-mode> 上切换；不依赖任何组件库。
+ * 组件只允许使用下面「语义令牌」段；色阶（-1 到 -10）只供语义令牌自身引用。 */
+:root,
+:root[theme-mode='light'] {
+  /* ---- 品牌色阶 ---- */
+  --td-brand-color-1: #f2f3ff;
+  --td-brand-color-2: #d9e1ff;
+  --td-brand-color-3: #b5c7ff;
+  --td-brand-color-4: #8eabff;
+  --td-brand-color-5: #618dff;
+  --td-brand-color-6: #366ef4;
+  --td-brand-color-7: #0052d9;
+  --td-brand-color-8: #003cab;
+  --td-brand-color-9: #002a7c;
+  --td-brand-color-10: #001a57;
+  /* ---- 警示色阶 ---- */
+  --td-warning-color-1: #fff1e9;
+  --td-warning-color-2: #ffd9c2;
+  --td-warning-color-3: #ffb98c;
+  --td-warning-color-4: #fa9550;
+  --td-warning-color-5: #e37318;
+  --td-warning-color-6: #be5a00;
+  --td-warning-color-7: #954500;
+  --td-warning-color-8: #713300;
+  --td-warning-color-9: #532300;
+  --td-warning-color-10: #3b1700;
+  /* ---- 错误色阶 ---- */
+  --td-error-color-1: #fff0ed;
+  --td-error-color-2: #ffd8d2;
+  --td-error-color-3: #ffb9b0;
+  --td-error-color-4: #ff9285;
+  --td-error-color-5: #f6685d;
+  --td-error-color-6: #d54941;
+  --td-error-color-7: #ad352f;
+  --td-error-color-8: #881f1c;
+  --td-error-color-9: #68070a;
+  --td-error-color-10: #490002;
+  /* ---- 成功色阶 ---- */
+  --td-success-color-1: #e3f9e9;
+  --td-success-color-2: #c6f3d7;
+  --td-success-color-3: #92dab2;
+  --td-success-color-4: #56c08d;
+  --td-success-color-5: #2ba471;
+  --td-success-color-6: #008858;
+  --td-success-color-7: #006c45;
+  --td-success-color-8: #005334;
+  --td-success-color-9: #003b23;
+  --td-success-color-10: #002515;
+  /* ---- 中性色阶 ---- */
+  --td-gray-color-1: #f3f3f3;
+  --td-gray-color-2: #eee;
+  --td-gray-color-3: #e8e8e8;
+  --td-gray-color-4: #ddd;
+  --td-gray-color-5: #c6c6c6;
+  --td-gray-color-6: #a6a6a6;
+  --td-gray-color-7: #8b8b8b;
+  --td-gray-color-8: #777;
+  --td-gray-color-9: #5e5e5e;
+  --td-gray-color-10: #4b4b4b;
+  --td-gray-color-11: #393939;
+  --td-gray-color-12: #2c2c2c;
+  --td-gray-color-13: #242424;
+  --td-gray-color-14: #181818;
+  /* ---- 字色基档 ---- */
+  --td-font-white-1: #ffffff;
+  --td-font-white-2: rgba(255, 255, 255, 0.55);
+  --td-font-white-3: rgba(255, 255, 255, 0.35);
+  --td-font-white-4: rgba(255, 255, 255, 0.22);
+  --td-font-gray-1: rgba(0, 0, 0, 0.9);
+  --td-font-gray-2: rgba(0, 0, 0, 0.6);
+  --td-font-gray-3: rgba(0, 0, 0, 0.4);
+  --td-font-gray-4: rgba(0, 0, 0, 0.26);
+
+  /* ---- 语义令牌（组件只准用这一段） ---- */
+  --td-brand-color: var(--td-brand-color-7);
+  --td-brand-color-hover: var(--td-brand-color-6);
+  --td-brand-color-focus: var(--td-brand-color-2);
+  --td-brand-color-active: var(--td-brand-color-8);
+  --td-brand-color-disabled: var(--td-brand-color-3);
+  --td-brand-color-light: var(--td-brand-color-1);
+  --td-brand-color-light-hover: var(--td-brand-color-2);
+  --td-warning-color: var(--td-warning-color-5);
+  --td-warning-color-light: var(--td-warning-color-1);
+  --td-error-color: var(--td-error-color-6);
+  --td-error-color-hover: var(--td-error-color-5);
+  --td-error-color-active: var(--td-error-color-7);
+  --td-error-color-light: var(--td-error-color-1);
+  --td-success-color: var(--td-success-color-5);
+  --td-success-color-light: var(--td-success-color-1);
+  --td-mask-active: rgba(0, 0, 0, 0.6);
+  --td-mask-disabled: rgba(255, 255, 255, 0.6);
+  --td-mask-background: rgba(255, 255, 255, 0.96);
+  --td-bg-color-page: var(--td-gray-color-2);
+  --td-bg-color-container: #fff;
+  --td-bg-color-container-hover: var(--td-gray-color-1);
+  --td-bg-color-container-active: var(--td-gray-color-3);
+  --td-bg-color-secondarycontainer: var(--td-gray-color-1);
+  --td-bg-color-secondarycontainer-hover: var(--td-gray-color-2);
+  --td-bg-color-secondarycontainer-active: var(--td-gray-color-4);
+  --td-bg-color-component: var(--td-gray-color-3);
+  --td-bg-color-component-hover: var(--td-gray-color-4);
+  --td-bg-color-component-disabled: var(--td-gray-color-1);
+  --td-bg-color-component-disabled-hover: var(--td-gray-color-1);
+  --td-text-color-primary: var(--td-font-gray-1);
+  --td-text-color-secondary: var(--td-font-gray-2);
+  --td-text-color-placeholder: var(--td-font-gray-3);
+  --td-text-color-disabled: var(--td-font-gray-4);
+  --td-text-color-anti: #fff;
+  --td-border-level-1-color: var(--td-gray-color-3);
+  --td-component-stroke: var(--td-gray-color-3);
+  --td-component-border: var(--td-gray-color-4);
+  --td-shadow-1: 0 1px 10px rgba(0, 0, 0, 0.05), 0 4px 5px rgba(0, 0, 0, 0.08),
+    0 2px 4px -1px rgba(0, 0, 0, 0.12);
+  --td-scrollbar-color: rgba(0, 0, 0, 0.1);
+  --td-scrollbar-hover-color: rgba(0, 0, 0, 0.3);
+}
+
+:root[theme-mode='dark'] {
+  /* ---- 品牌色阶 ---- */
+  --td-brand-color-1: #1b2f51;
+  --td-brand-color-2: #173463;
+  --td-brand-color-3: #143975;
+  --td-brand-color-4: #103d88;
+  --td-brand-color-5: #0d429a;
+  --td-brand-color-6: #054bbe;
+  --td-brand-color-7: #2667d4;
+  --td-brand-color-8: #4582e6;
+  --td-brand-color-9: #699ef5;
+  --td-brand-color-10: #96bbf8;
+  /* ---- 警示色阶 ---- */
+  --td-warning-color-1: #4f2a1d;
+  --td-warning-color-2: #582f21;
+  --td-warning-color-3: #733c23;
+  --td-warning-color-4: #a75d2b;
+  --td-warning-color-5: #cf6e2d;
+  --td-warning-color-6: #dc7633;
+  --td-warning-color-7: #e8935c;
+  --td-warning-color-8: #ecbf91;
+  --td-warning-color-9: #eed7bf;
+  --td-warning-color-10: #f3e9dc;
+  /* ---- 错误色阶 ---- */
+  --td-error-color-1: #472324;
+  --td-error-color-2: #5e2a2d;
+  --td-error-color-3: #703439;
+  --td-error-color-4: #83383e;
+  --td-error-color-5: #a03f46;
+  --td-error-color-6: #c64751;
+  --td-error-color-7: #de6670;
+  --td-error-color-8: #ec888e;
+  --td-error-color-9: #edb1b6;
+  --td-error-color-10: #eeced0;
+  /* ---- 成功色阶 ---- */
+  --td-success-color-1: #193a2a;
+  --td-success-color-2: #1a4230;
+  --td-success-color-3: #17533d;
+  --td-success-color-4: #0d7a55;
+  --td-success-color-5: #059465;
+  --td-success-color-6: #43af8a;
+  --td-success-color-7: #46bf96;
+  --td-success-color-8: #80d2b6;
+  --td-success-color-9: #b4e1d3;
+  --td-success-color-10: #deede8;
+  /* ---- 中性色阶（暗色下不变，由语义令牌重新指向） ---- */
+  --td-gray-color-1: #f3f3f3;
+  --td-gray-color-2: #eee;
+  --td-gray-color-3: #e8e8e8;
+  --td-gray-color-4: #ddd;
+  --td-gray-color-5: #c6c6c6;
+  --td-gray-color-6: #a6a6a6;
+  --td-gray-color-7: #8b8b8b;
+  --td-gray-color-8: #777;
+  --td-gray-color-9: #5e5e5e;
+  --td-gray-color-10: #4b4b4b;
+  --td-gray-color-11: #393939;
+  --td-gray-color-12: #2c2c2c;
+  --td-gray-color-13: #242424;
+  --td-gray-color-14: #181818;
+  /* ---- 字色基档（暗色下主文字换成白系） ---- */
+  --td-font-white-1: rgba(255, 255, 255, 0.9);
+  --td-font-white-2: rgba(255, 255, 255, 0.55);
+  --td-font-white-3: rgba(255, 255, 255, 0.35);
+  --td-font-white-4: rgba(255, 255, 255, 0.22);
+  --td-font-gray-1: rgba(0, 0, 0, 0.9);
+  --td-font-gray-2: rgba(0, 0, 0, 0.6);
+  --td-font-gray-3: rgba(0, 0, 0, 0.4);
+  --td-font-gray-4: rgba(0, 0, 0, 0.26);
+
+  /* ---- 语义令牌 ---- */
+  --td-brand-color: var(--td-brand-color-8);
+  --td-brand-color-hover: var(--td-brand-color-7);
+  --td-brand-color-focus: var(--td-brand-color-2);
+  --td-brand-color-active: var(--td-brand-color-9);
+  --td-brand-color-disabled: var(--td-brand-color-3);
+  --td-brand-color-light: var(--td-brand-color-1);
+  --td-brand-color-light-hover: var(--td-brand-color-2);
+  --td-warning-color: var(--td-warning-color-5);
+  --td-warning-color-light: var(--td-warning-color-1);
+  --td-error-color: var(--td-error-color-6);
+  --td-error-color-hover: var(--td-error-color-5);
+  --td-error-color-active: var(--td-error-color-7);
+  --td-error-color-light: var(--td-error-color-1);
+  --td-success-color: var(--td-success-color-5);
+  --td-success-color-light: var(--td-success-color-1);
+  --td-mask-active: rgba(0, 0, 0, 0.4);
+  --td-mask-disabled: rgba(0, 0, 0, 0.6);
+  --td-mask-background: rgba(36, 36, 36, 0.96);
+  --td-bg-color-page: var(--td-gray-color-14);
+  --td-bg-color-container: var(--td-gray-color-13);
+  --td-bg-color-container-hover: var(--td-gray-color-12);
+  --td-bg-color-container-active: var(--td-gray-color-10);
+  --td-bg-color-secondarycontainer: var(--td-gray-color-12);
+  --td-bg-color-secondarycontainer-hover: var(--td-gray-color-11);
+  --td-bg-color-secondarycontainer-active: var(--td-gray-color-9);
+  --td-bg-color-component: var(--td-gray-color-11);
+  --td-bg-color-component-hover: var(--td-gray-color-10);
+  --td-bg-color-component-disabled: var(--td-gray-color-12);
+  --td-bg-color-component-disabled-hover: var(--td-gray-color-12);
+  --td-text-color-primary: var(--td-font-white-1);
+  --td-text-color-secondary: var(--td-font-white-2);
+  --td-text-color-placeholder: var(--td-font-white-3);
+  --td-text-color-disabled: var(--td-font-white-4);
+  --td-text-color-anti: #fff;
+  --td-border-level-1-color: var(--td-gray-color-11);
+  --td-component-stroke: var(--td-gray-color-11);
+  --td-component-border: var(--td-gray-color-9);
+  --td-shadow-1: 0 4px 6px rgba(0, 0, 0, 0.06), 0 1px 10px rgba(0, 0, 0, 0.08),
+    0 2px 4px rgba(0, 0, 0, 0.12);
+  --td-scrollbar-color: rgba(255, 255, 255, 0.1);
+  --td-scrollbar-hover-color: rgba(255, 255, 255, 0.3);
+}
+
 /* 根字号随视口平滑缩放：小屏紧凑、大屏舒展，不再「忽大忽小」。
    基准 16px @≥1280；1366 笔记本约 16.6px；1080p 约 17px；窄窗口回到 15px。
    所有 --mc-fs-* 档位 + 控件高度都基于这个根字号（rem），整站等比缩放。 */
 html {
   font-size: clamp(15px, 0.83vw + 13.3px, 17.5px);
+}
+
+/* 全局盒模型（与主仓库 Modernchat-new/web/src/assets/main.css 的 `* { box-sizing }` 同一条规则）：
+   内边距 / 边框计入声明的宽度。缺了这条，所有「width:100% + padding」的盒子
+   （.mc-page、.auth-card 等）都会比容器宽出内边距，再被 .app-content 的
+   overflow-x:hidden 裁掉右侧内容。 */
+* {
+  box-sizing: border-box;
 }
 
 a {
@@ -21,6 +264,8 @@ a {
   --mc-selection: rgba(0, 82, 217, 0.16);
   /* 卡片/分组的细描边：比组件边框更淡，暗色下不会形成"重框" */
   --mc-hairline: rgba(0, 0, 0, 0.08);
+  /* 比 hairline 更明显的一档：只用于需要「看得出边界」的非投影描边（与主仓库同值） */
+  --mc-hairline-strong: rgba(0, 0, 0, 0.16);
   /* 全站背景纹理的线/点颜色（普通页面 / 深色认证场景） */
   --mc-app-pattern: rgba(15, 23, 42, 0.07);
   --mc-app-pattern-scene: rgba(255, 255, 255, 0.09);
@@ -29,7 +274,11 @@ a {
   --mc-auth-image-scrim: rgba(4, 10, 18, 0.45);
   /* 软色档：与 uno.config.ts 同名档位同值，供手写 CSS 使用（UnoCSS /alpha 对 CSS 变量无效） */
   --mc-brand-soft: color-mix(in srgb, var(--td-brand-color) 10%, transparent);
-  --mc-brand-ring: color-mix(in srgb, var(--td-brand-color) 24%, transparent);
+  /* 焦点环：实心品牌色（不透明；亮色下约 7:1、深色下 4.8:1，叠在任何底色上都 ≥3:1）。
+     半透明品牌色叠在遮罩（0.45 黑）或浅卡片上只有 1.5–2:1，键盘用户看不见。
+     全站唯一的焦点样式来源：手写 outline 与 Uno 的 ring-brand-ring 都指向这里，
+     单测 token-usage.test.ts 锁住两边指向同一令牌。 */
+  --mc-brand-ring: var(--td-brand-color);
   --mc-warning-soft: color-mix(in srgb, var(--td-warning-color) 12%, transparent);
   /* 模态/抽屉遮罩：亮暗共用同一压黑值，只在这里调（与基准仓库同值 0.45） */
   --mc-overlay: rgba(0, 0, 0, 0.45);
@@ -86,6 +335,29 @@ a {
      真正的层次感来自模糊，不是「透」 */
   --mc-material: color-mix(in srgb, var(--td-bg-color-container) 88%, transparent);
   --mc-blur: saturate(180%) blur(20px);
+
+  /* ===== 浮层基准层级（唯一真源：UiPopup / UiDialog / UiDialogHost / UiDrawer / UiMessageHost / UiTooltip 都取这里） =====
+     同类的多个浮层会叠在一起（「管理」里再开「运营」、表单上叠确认框、下拉里再弹菜单），
+     「后开的一层在上」由 useOverlay 的打开序号实现：实际层级 = 基准 + 打开序号
+     （UiPopup / UiDialog / UiDialogHost 的 z-index 与 useOverlay.overlayZIndex）。
+     约束（不得倒置，单测 UiPopup.layering.test.ts 锁住）：
+     - 相邻基准层至少相差 2，且序号上限 = 下一层基准 − 本层基准 − 1：
+       任何数量的叠层都严格停在下一层之下；
+     - 模态/抽屉/确认框都低于下拉/气泡（--mc-z-float）：UiSelect 用于弹窗内部筛选，
+       低于遮罩时选项既看不到也点不到——同一层级树里「容器 < 它拉出的浮层」；
+     - 消息 toast（--mc-z-notice）高于所有浮层，操作回执即使弹窗还开着也要可见；
+     - tooltip 最高：它可以悬浮在 toast / 下拉之上。 */
+  --mc-z-modal: 1000; /* 模态 / 抽屉 */
+  --mc-z-modal-host: 1100; /* 全局确认框 */
+  --mc-z-float: 2000; /* 下拉 / 气泡 */
+  --mc-z-notice: 3000; /* toast */
+  --mc-z-hint: 4000; /* tooltip */
+
+  /* Esc 归属：浮层打开时现场读这两个令牌上报自己的层级（useOverlay.isTopOverlay）。
+     UiDialog / UiDrawer 取 --mc-layer-dialog；全局确认框取 --mc-layer-dialog-host。
+     必须与上面同名 z-index 令牌保持一致，单测 useOverlay.test.ts 锁住这条关系。 */
+  --mc-layer-dialog: 1000;
+  --mc-layer-dialog-host: 1100;
 }
 
 /* 不支持 backdrop-filter 时回退成不透明：否则浮层会变成「看得到下面文字」的脏面板 */
@@ -101,6 +373,7 @@ a {
   --mc-link: #7cb8ff;
   --mc-selection: rgba(110, 168, 255, 0.28);
   --mc-hairline: rgba(255, 255, 255, 0.08);
+  --mc-hairline-strong: rgba(255, 255, 255, 0.16);
   --mc-app-pattern: rgba(255, 255, 255, 0.09);
   --mc-app-image-scrim: rgba(17, 17, 17, 0.72);
   --mc-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.24), 0 2px 8px -2px rgba(0, 0, 0, 0.28);

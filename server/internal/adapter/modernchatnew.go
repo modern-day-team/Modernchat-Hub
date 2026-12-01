@@ -218,7 +218,13 @@ func (a *ModernchatNew) Ban(baseURL, token string, userID uint, days int, reason
 	var r struct {
 		OK bool `json:"ok"`
 	}
-	return requestJSONBody(a.http, http.MethodPost, joinURL(baseURL, fmt.Sprintf("/api/admin/users/%d/ban", userID)), token, body, &r)
+	if err := requestJSONBody(a.http, http.MethodPost, joinURL(baseURL, fmt.Sprintf("/api/admin/users/%d/ban", userID)), token, body, &r); err != nil {
+		return err
+	}
+	if !r.OK {
+		return errors.New("目标服务未确认封禁操作")
+	}
+	return nil
 }
 
 // Unban 实现 Adminer：解封。
@@ -226,7 +232,13 @@ func (a *ModernchatNew) Unban(baseURL, token string, userID uint) error {
 	var r struct {
 		OK bool `json:"ok"`
 	}
-	return requestJSONBody(a.http, http.MethodPost, joinURL(baseURL, fmt.Sprintf("/api/admin/users/%d/unban", userID)), token, map[string]any{}, &r)
+	if err := requestJSONBody(a.http, http.MethodPost, joinURL(baseURL, fmt.Sprintf("/api/admin/users/%d/unban", userID)), token, map[string]any{}, &r); err != nil {
+		return err
+	}
+	if !r.OK {
+		return errors.New("目标服务未确认解封操作")
+	}
+	return nil
 }
 
 // Kick 实现 Adminer：强制下线（不封禁），返回目标端 wasOnline。

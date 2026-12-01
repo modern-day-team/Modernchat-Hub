@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
+import { useAppI18n } from '@/i18n'
+
 /**
  * 基础输入框（UnoCSS 实现，替代 TDesign Input）。
  *
  * 兼容 TDesign 的常用能力，方便逐文件替换：
- * - `#prefix-icon` 插槽（前置图标）
+ * - `#prefix-icon` / `#suffix` 插槽（行内附件：眼睛按钮、清除按钮等）
  * - `size`: small / medium / large
- * - 通过 ref 调用 `focus()`
+ * - 通过 ref 调用 `focus()`（AddFriendDialog 打开时需要自动聚焦）
+ *
+ * 无障碍：外层 <label for> 靠 `id` 关联；错误说明靠 `aria-describedby`。
  */
+const { t } = useAppI18n()
+
 const props = withDefaults(
   defineProps<{
     modelValue?: string
@@ -21,14 +27,27 @@ const props = withDefaults(
     /** 透传给内部 input：外层 <label for> 与读屏软件都靠它关联 */
     id?: string
     ariaLabel?: string
+    /** 透传给内部 input 的 aria-describedby（字段错误说明的 id） */
+    ariaDescribedby?: string
+    /** 浏览器自动填充提示 */
+    autocomplete?: string
     /** 校验失败：红边框（配合持久内联错误文案使用） */
     invalid?: boolean
   }>(),
-  { modelValue: '', clearable: false, disabled: false, size: 'medium', type: 'text', invalid: false },
+  {
+    modelValue: '',
+    clearable: false,
+    disabled: false,
+    size: 'medium',
+    type: 'text',
+    autocomplete: 'off',
+    invalid: false,
+  },
 )
 
 const emit = defineEmits<{
   'update:modelValue': [value: string]
+  input: [value: string]
   enter: []
   change: [value: string]
   clear: []
@@ -38,23 +57,25 @@ const inputEl = ref<HTMLInputElement | null>(null)
 defineExpose({ focus: () => inputEl.value?.focus() })
 
 const wrapCls = computed(() => [
-  'flex items-center gap-1.5 w-full rounded-md border bg-page transition-colors',
+  'flex items-center gap-1.5 w-full rounded-md border bg-surface transition-colors',
   props.size === 'small' ? 'h-7 px-2' : props.size === 'large' ? 'h-10 px-3' : 'h-8 px-2.5',
   props.disabled
     ? 'border-line opacity-60 cursor-not-allowed'
     : props.invalid
       ? 'border-danger-line-strong'
-      : 'border-line-strong hover:border-brand-line-strong focus-within:border-brand',
+      : 'border-line hover:border-brand-line-strong focus-within:border-brand',
 ])
 
 const inputCls = computed(() => [
   'flex-1 min-w-0 bg-transparent outline-none border-none',
   props.size === 'small' ? 'text-[12px]' : props.size === 'large' ? 'text-[16px]' : 'text-[13px]',
-  'text-ink placeholder:text-ink', // 占位符用 primary 灰：浅底上 placeholder 对比不足（a11y）
+  'text-ink placeholder:text-ink-3',
 ])
 
 function onInput(e: Event) {
-  emit('update:modelValue', (e.target as HTMLInputElement).value)
+  const v = (e.target as HTMLInputElement).value
+  emit('update:modelValue', v)
+  emit('input', v)
 }
 
 /**
@@ -90,6 +111,9 @@ function clear() {
       :value="modelValue"
       :type="type"
       :aria-label="ariaLabel"
+      :aria-describedby="ariaDescribedby"
+      :aria-invalid="invalid || undefined"
+      :autocomplete="autocomplete"
       :placeholder="placeholder"
       :disabled="disabled"
       :maxlength="maxlength"
@@ -98,17 +122,17 @@ function clear() {
       @change="onChange"
       @keydown.enter="onKeydown"
     />
-    <span v-if="$slots.suffix" class="flex-shrink-0 flex items-center text-ink-3">
-      <slot name="suffix" />
-    </span>
+    <slot name="suffix" />
+    <!-- 清除：视觉 16px，命中区用 hit-44-square 外扩到 44×44（与 UiSelect 的清除同口径） -->
     <button
       v-if="clearable && modelValue && !disabled"
       type="button"
-      class="flex-shrink-0 w-6 h-6 -mr-1 flex items-center justify-center rounded-full border-none bg-transparent text-ink-3 hover:text-ink hover:bg-hover focus-visible:ring-2 focus-visible:ring-brand-ring"
-      aria-label="clear"
+      class="flex-shrink-0 w-4 h-4 flex items-center justify-center rounded-full border-none bg-transparent text-ink-3 hover:text-ink hover:bg-hover hit-44-square"
+      :aria-label="t('common.clear')"
+      :title="t('common.clear')"
       @click="clear"
     >
-      <span class="text-[13px] leading-none">×</span>
+      <span class="text-[13px] leading-none" aria-hidden="true">×</span>
     </button>
   </div>
 </template>

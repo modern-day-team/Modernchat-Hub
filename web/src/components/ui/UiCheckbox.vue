@@ -46,7 +46,13 @@ function onChange(e: Event) {
         />
       </svg>
     </span>
-    <input type="checkbox" class="sr-only" :checked="modelValue" :disabled="disabled" @change="onChange" />
+    <input
+      type="checkbox"
+      class="sr-only"
+      :checked="modelValue"
+      :disabled="disabled"
+      @change="onChange"
+    />
     <slot />
   </label>
 </template>

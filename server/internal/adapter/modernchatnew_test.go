@@ -251,3 +251,19 @@ func TestAdminActions(t *testing.T) {
 		t.Fatalf("封禁请求体不符: %s", bodies[0])
 	}
 }
+
+// TestAdminBanNotConfirmed 目标 2xx 但 ok=false 时必须报错，不能把失败当成功吞掉。
+func TestAdminBanNotConfirmed(t *testing.T) {
+	ts := fakeTarget(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"ok":false}`))
+	}))
+	defer ts.Close()
+
+	a := NewModernchatNew()
+	if err := a.Ban(ts.URL, "t", 7, 7, ""); err == nil {
+		t.Fatal("目标返回 ok=false 时 Ban 应报错")
+	}
+	if err := a.Unban(ts.URL, "t", 7); err == nil {
+		t.Fatal("目标返回 ok=false 时 Unban 应报错")
+	}
+}

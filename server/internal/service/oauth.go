@@ -14,6 +14,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -229,7 +230,7 @@ func (s *OAuthService) UserInfo(token string) (*UserInfoView, error) {
 		return nil, apperr.ErrOAuthToken
 	}
 	out := &UserInfoView{
-		Sub:      uintToString(u.ID),
+		Sub:      strconv.FormatUint(uint64(u.ID), 10),
 		Username: u.Username,
 		Nickname: u.Nickname,
 	}
@@ -237,18 +238,4 @@ func (s *OAuthService) UserInfo(token string) (*UserInfoView, error) {
 		out.Email = *u.Email
 	}
 	return out, nil
-}
-
-func uintToString(n uint) string {
-	if n == 0 {
-		return "0"
-	}
-	var buf [20]byte
-	i := len(buf)
-	for n > 0 {
-		i--
-		buf[i] = byte('0' + n%10)
-		n /= 10
-	}
-	return string(buf[i:])
 }

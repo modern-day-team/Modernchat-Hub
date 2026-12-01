@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -287,7 +289,8 @@ func (h *InstanceHandler) AdminUsers(c *gin.Context) {
 	page, pageSize := pageParams(c)
 	kw := c.Query("kw")
 	if utf8.RuneCountInString(kw) > 50 {
-		kw = string([]rune(kw[:50]))
+		// 按「字符」截断：直接切字节会把多字节字符劈开，透传给目标服务的是非法 UTF-8
+		kw = string([]rune(kw)[:50])
 	}
 	role := c.Query("role")
 	if role != "user" && role != "admin" {
@@ -321,7 +324,12 @@ func (h *InstanceHandler) AdminBan(c *gin.Context) {
 		return
 	}
 	var req adminBanReq
-	_ = c.ShouldBindJSON(&req) // body 可省略，走默认值
+	// body 可省略（走默认 7 天）；但「省略」与「格式错误」要分开：
+	// 只有空 body（EOF）才按默认值处理，其余绑定错误一律 400，不能静默吞掉。
+	if err := c.ShouldBindJSON(&req); err != nil && !errors.Is(err, io.EOF) {
+		fail(c, http.StatusBadRequest, "参数不合法：days 须为 0–3650 的整数")
+		return
+	}
 	days := 7
 	if req.Days != nil {
 		if *req.Days < 0 || *req.Days > 3650 {

@@ -1,44 +1,47 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
+import { useAppI18n } from '@/i18n'
+
 import UiButton from './UiButton.vue'
+import {
+  acquireOverlayLayer,
+  handleTabKey,
+  isTopOverlay,
+  lockBodyScroll,
+  overlayBaseZ,
+  overlayCeilingZ,
+  overlaySlotValue,
+  overlayZIndex,
+  registerOverlay,
+  releaseOverlayLayer,
+  unregisterOverlay,
+  unlockBodyScroll,
+} from '@/composables/useOverlay'
 
 /**
- * 模态对话框（UnoCSS 实现，与项目组基准 Modernchat-new/web 的 UiDialog 视觉与行为对齐）。
+ * 模态对话框（UnoCSS 实现，替代 TDesign Dialog）。
  *
  * - `v-model:visible`、`header`、`width`、`footer`
- * - 兼容两套 props：基准 API `confirm-btn`（对象）/ `confirm-btn-loading` / `cancel-btn`（字符串），
- *   以及本仓库历史 API `confirm-theme` / `confirm-text` / `confirm-loading` / `cancel-text`（扁平 props，
- *   保留以不动既有调用点；新代码用基准 API）。
+ * - 按钮 API 对齐基准：`confirm-btn`（{ content, theme }）/ `confirm-btn-loading` / `cancel-btn`
  * - 关闭途径：右上角 ×、点遮罩、Esc；关闭后把焦点还给打开前的元素
- * - Tab 焦点环在弹窗内；body 滚动锁可嵌套；遮罩与面板走 Transition（reduced-motion 下停用）
+ *
+ * 职责边界（设计准则「危险动作唯一出口」）：**UiDialog 只承载表单**；
+ * 删除 / 踢下线 / 重置密码 / 全局下架等确认一律走 DialogPlugin.confirm（feedback.ts）。
  */
 const props = withDefaults(
   defineProps<{
     visible?: boolean
     header?: string
     width?: string | number
-    /** false 时不渲染底部按钮区（纯展示型弹窗） */
+    /** false 时不渲染底部按钮区（纯展示 / 自定义页脚的弹窗） */
     footer?: boolean
-    /** 基准 API：确认按钮（文案 + 主题） */
+    /** 确认按钮（文案 + 主题；不传文案时取 common.confirm） */
     confirmBtn?: { content?: string; theme?: 'primary' | 'danger' | 'default' }
     confirmBtnLoading?: boolean
     cancelBtn?: string
-    /** 历史 API（扁平 props）：与上面的基准 props 二选一，基准优先 */
-    confirmTheme?: 'primary' | 'danger'
-    confirmText?: string
-    confirmLoading?: boolean
-    cancelText?: string
   }>(),
-  {
-    footer: true,
-    width: 480,
-    confirmBtnLoading: false,
-    confirmTheme: 'primary',
-    confirmText: '',
-    confirmLoading: false,
-    cancelText: '',
-  },
+  { footer: true, width: 480, confirmBtnLoading: false },
 )
 
 const emit = defineEmits<{
@@ -47,30 +50,15 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const { t } = useAppI18n()
 const panelEl = ref<HTMLElement | null>(null)
 let restoreFocus: HTMLElement | null = null
 
-const widthStyle = computed(() =>
-  typeof props.width === 'number' ? `${props.width}px` : props.width,
-)
+const widthStyle = computed(() => (typeof props.width === 'number' ? `${props.width}px` : props.width))
 
-// 基准 props 优先；未给时用历史 props 兜底，再缺省回退 i18n
-const confirmTheme = computed<'primary' | 'danger' | 'default'>(() => {
-  if (props.confirmBtn?.theme) return props.confirmBtn.theme
-  if (props.confirmTheme) return props.confirmTheme
-  return 'primary'
-})
-const confirmText = computed(
-  () => props.confirmBtn?.content ?? props.confirmText ?? t('common.confirm'),
-)
-const cancelText = computed(() => props.cancelBtn ?? props.cancelText ?? t('common.cancel'))
-const confirmLoading = computed(() => props.confirmBtnLoading || props.confirmLoading)
-
-// 极简 i18n：优先用全局注入的 $t（vue-i18n），没有则回退内置中文
-function t(key: string): string {
-  const i18n = (globalThis as unknown as { __mcI18n?: { t: (k: string) => string } }).__mcI18n
-  return i18n?.t(key) ?? ({ 'common.confirm': '确认', 'common.cancel': '取消' } as Record<string, string>)[key] ?? key
-}
+const confirmTheme = computed<'primary' | 'danger' | 'default'>(() => props.confirmBtn?.theme ?? 'primary')
+const confirmText = computed(() => props.confirmBtn?.content || t('common.confirm'))
+const cancelText = computed(() => props.cancelBtn || t('common.cancel'))
 
 function close() {
   emit('update:visible', false)
@@ -78,14 +66,24 @@ function close() {
 }
 
 function onConfirm() {
-  if (confirmLoading.value) return
+  if (props.confirmBtnLoading) return
   emit('confirm')
 }
 
 let scrollLocked = false
+let overlayToken: symbol | null = null
+/**
+ * 打开序号（useOverlay.acquireOverlayLayer）：决定本层压在哪一层之上，
+ * 同层的两个弹窗也能做到「后开的一层在上」。打开期间保持不变，关闭时立即回收。
+ */
+const slot = ref<number | null>(null)
+/** 正在走关闭动画：遮罩立即隐藏，背景交还下面那一层（纯渲染态，随 visible 推导） */
+const leaving = computed(() => !props.visible)
 
 function onKeydown(e: KeyboardEvent) {
-  if (!props.visible) return
+  if (!props.visible || !overlayToken) return
+  // 被上层的确认框 / 子弹窗盖住时，Esc 归上层（否则一次 Esc 会把整摞弹窗一起关掉）
+  if (!isTopOverlay(overlayToken)) return
   if (e.key === 'Escape') {
     close()
     return
@@ -94,57 +92,38 @@ function onKeydown(e: KeyboardEvent) {
   handleTabKey(e, panelEl.value)
 }
 
-/** 极简 Tab 环（与基准 composables/useOverlay.ts 同语义） */
-const FOCUSABLE = [
-  'a[href]',
-  'button:not([disabled])',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(',')
-
-function handleTabKey(e: KeyboardEvent, container: HTMLElement | null): boolean {
-  if (e.key !== 'Tab' || !container) return false
-  const list = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    (el) => el.offsetParent !== null || el === document.activeElement,
-  )
-  if (!list.length) {
-    e.preventDefault()
-    container.focus()
-    return true
-  }
-  const first = list[0]!
-  const last = list[list.length - 1]!
-  const active = document.activeElement as HTMLElement | null
-  if (e.shiftKey && (active === first || !container.contains(active))) {
-    e.preventDefault()
-    last.focus()
-    return true
-  }
-  if (!e.shiftKey && (active === last || !container.contains(active))) {
-    e.preventDefault()
-    first.focus()
-    return true
-  }
-  return false
-}
-
 watch(
   () => props.visible,
   async (v) => {
     if (v) {
       restoreFocus = document.activeElement as HTMLElement | null
+      if (!overlayToken) {
+        // 打开时读一次令牌：基准层 --mc-z-modal（与 --mc-layer-dialog 同值），
+        // 天花板取 toast / tooltip 中较低者
+        const base = overlayBaseZ()
+        const ceiling = overlayCeilingZ()
+        overlayToken = registerOverlay(() => overlayZIndex(base, slot.value ?? 0, ceiling))
+        // 打开序号决定本层压在哪一层之上：后开的一层永远在上
+        slot.value = acquireOverlayLayer(overlayToken)
+      }
       if (!scrollLocked) {
+        lockBodyScroll()
         scrollLocked = true
-        document.body.style.overflow = 'hidden'
       }
       await nextTick()
       panelEl.value?.focus()
     } else {
+      // 关闭动画期间遮罩立即隐藏（leaving 由 visible 推导），且同步出栈：
+      // 下面那一层马上成为可用遮挡
+      if (overlayToken) {
+        unregisterOverlay(overlayToken)
+        releaseOverlayLayer(overlayToken)
+        overlayToken = null
+        slot.value = null
+      }
       if (scrollLocked) {
+        unlockBodyScroll()
         scrollLocked = false
-        document.body.style.overflow = ''
       }
       restoreFocus?.focus?.()
       restoreFocus = null
@@ -155,9 +134,14 @@ watch(
 onMounted(() => document.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown)
+  if (overlayToken) {
+    unregisterOverlay(overlayToken)
+    releaseOverlayLayer(overlayToken)
+    overlayToken = null
+  }
   if (scrollLocked) {
+    unlockBodyScroll()
     scrollLocked = false
-    document.body.style.overflow = ''
   }
 })
 </script>
@@ -165,7 +149,14 @@ onBeforeUnmount(() => {
 <template>
   <Teleport to="body">
     <Transition name="ui-dlg">
-      <div v-if="visible" class="ui-dialog__mask" @click.self="close">
+      <div
+        v-if="visible"
+        class="ui-dialog__mask"
+        :class="{ 'is-leaving': leaving }"
+        :style="{ '--ui-dialog-slot': overlaySlotValue(slot) }"
+        :data-slot="slot ?? 0"
+        @click.self="close"
+      >
         <div
           ref="panelEl"
           class="ui-dialog"
@@ -179,7 +170,7 @@ onBeforeUnmount(() => {
             <button
               type="button"
               class="ui-dialog__close"
-              :aria-label="t('common.confirm') === '确认' ? '关闭' : 'Close'"
+              :aria-label="t('common.close')"
               @click="close"
             >
               ×
@@ -194,7 +185,7 @@ onBeforeUnmount(() => {
             <UiButton variant="outline" @click="close">
               {{ cancelText }}
             </UiButton>
-            <UiButton :theme="confirmTheme" :loading="confirmLoading" @click="onConfirm">
+            <UiButton :theme="confirmTheme" :loading="confirmBtnLoading" @click="onConfirm">
               {{ confirmText }}
             </UiButton>
           </footer>
@@ -208,11 +199,14 @@ onBeforeUnmount(() => {
 .ui-dialog__mask {
   position: fixed;
   inset: 0;
-  z-index: 2500;
+  /* 基准令牌 + 打开序号（模板 :style 写入 --ui-dialog-slot）。
+     只写 var(--mc-z-modal) 时所有弹窗同层，「后开的一层在上」落空；
+     UiPopup.layering.test.ts 对这一段源码做精确断言。 */
+  z-index: calc(var(--mc-z-modal) + var(--ui-dialog-slot, 0));
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
+  padding: var(--mc-sp-6);
   background: var(--mc-overlay);
 }
 
@@ -221,7 +215,7 @@ onBeforeUnmount(() => {
   flex-direction: column;
   max-width: 100%;
   max-height: calc(100vh - 48px);
-  border-radius: 12px;
+  border-radius: var(--mc-radius-lg);
   background: var(--mc-material);
   backdrop-filter: var(--mc-blur);
   box-shadow: var(--mc-elev-3);
@@ -232,8 +226,8 @@ onBeforeUnmount(() => {
 .ui-dialog__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 16px 18px 8px;
+  gap: var(--mc-sp-2);
+  padding: var(--mc-sp-4) var(--mc-sp-4) var(--mc-sp-2);
 }
 
 .ui-dialog__title {
@@ -246,8 +240,8 @@ onBeforeUnmount(() => {
 
 .ui-dialog__close {
   flex-shrink: 0;
-  width: 24px;
-  height: 24px;
+  width: 44px;
+  height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -255,9 +249,14 @@ onBeforeUnmount(() => {
   border-radius: var(--mc-radius-sm);
   background: transparent;
   color: var(--td-text-color-placeholder);
-  font-size: 18px;
+  font-size: var(--mc-fs-title);
   line-height: 1;
   cursor: pointer;
+}
+
+.ui-dialog__close:focus-visible {
+  outline: 2px solid var(--mc-brand-ring);
+  outline-offset: -2px;
 }
 
 .ui-dialog__close:hover {
@@ -266,22 +265,30 @@ onBeforeUnmount(() => {
 }
 
 .ui-dialog__body {
-  padding: 8px 18px 4px;
+  padding: var(--mc-sp-2) var(--mc-sp-4) var(--mc-sp-1);
   overflow: auto;
   color: var(--td-text-color-primary);
-  font-size: 14px;
+  font-size: var(--mc-fs-body);
 }
 
 .ui-dialog__foot {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 16px 18px 16px;
+  gap: var(--mc-sp-2);
+  padding: var(--mc-sp-4);
 }
 
+/* 遮罩只有一个 opacity 过渡：-active 与 -from 写在同一拍里无法产生过渡，
+   入场必须从 0 渐变到 1，否则新遮罩「啪」地跳出来，看起来像卡顿了一下 */
 .ui-dlg-enter-active,
 .ui-dlg-leave-active {
   transition: opacity var(--mc-dur-instant) var(--mc-ease-in-out);
+}
+
+/* 关闭动画期间立即交还遮挡：后开的一层若在这段动画里打开，
+   它能马上被看见、被点到，不必等下面那层淡出 */
+.ui-dialog__mask.is-leaving {
+  visibility: hidden;
 }
 
 .ui-dlg-enter-active .ui-dialog,

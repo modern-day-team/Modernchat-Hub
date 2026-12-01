@@ -1,7 +1,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import process from 'node:process'
 
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import UnoCSS from 'unocss/vite'
@@ -29,5 +29,9 @@ export default defineConfig(({ mode }) => ({
   // preview（生产构建预览）默认不带代理，导致本地跑 preview 时接口全 404；与 dev 保持一致
   preview: {
     proxy: apiProxy,
+  },
+  // 单测在 happy-dom 下运行（组件行为测试需要真实 DOM：label/id 关联、focus、aria 状态）
+  test: {
+    environment: 'happy-dom',
   },
 }))

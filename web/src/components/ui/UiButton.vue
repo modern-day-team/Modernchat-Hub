@@ -37,9 +37,12 @@ const sizeCls = computed(() => {
   // square/circle 是等宽高图标按钮，不能带水平内边距
   const sq = props.shape !== 'default'
   const round = props.shape === 'circle' ? 'rounded-full' : ''
-  if (props.size === 'small') return `h-7 text-[13px] gap-1 ${sq ? 'w-7 p-0' : 'px-2.5'} ${round || 'rounded-sm'}`
+  // 触控目标 ≥44px：视觉底框仍是 28px（h-7），命中区靠不可见的伪元素外扩到 44×44
+  // （外扩左右各 8px：内联按钮之间通常有 ≥8px 间距，不会互相遮挡）
+  const hit = sq ? 'hit-44-square' : 'hit-44'
+  if (props.size === 'small') return `h-7 text-[13px] gap-1 ${sq ? 'w-7 p-0' : 'px-2.5'} ${round || 'rounded-sm'} ${hit}`
   if (props.size === 'large') return `h-10 text-[16px] gap-2 ${sq ? 'w-10 p-0' : 'px-4'} ${round || 'rounded-md'}`
-  return `h-8 text-[13px] gap-1.5 ${sq ? 'w-8 p-0' : 'px-3'} ${round || 'rounded-md'}`
+  return `h-8 text-[13px] gap-1.5 ${sq ? 'w-8 p-0' : 'px-3'} ${round || 'rounded-md'} ${sq ? 'hit-44-square' : 'hit-44'}`
 })
 
 const themeCls = computed(() => {
@@ -96,20 +99,27 @@ function onClick(e: MouseEvent) {
 <template>
   <button :type="type" :class="cls" :disabled="disabled || loading" @click="onClick">
     <span v-if="loading" class="ui-btn__spin" aria-hidden="true" />
-    <!-- 兼容 TDesign 的 #icon 插槽 -->
+    <!-- 兼容 TDesign 的 #icon 插槽（QuickPrefs 等图标按钮在用） -->
     <slot v-else name="icon" />
     <slot />
   </button>
 </template>
 
 <style scoped>
-/* 按钮：颜色 120ms、按压 100ms。按下轻微内缩，松开自然回位。 */
+/* 按钮：颜色 120ms、按压 100ms。按下轻微内缩，松开自然回位。
+   Apple 的按钮 hover 很安静（只变底色），但按压一定要有触感。 */
 .ui-btn {
   transition:
     background-color var(--mc-dur-instant) var(--mc-ease-out),
     border-color var(--mc-dur-instant) var(--mc-ease-out),
     color var(--mc-dur-instant) var(--mc-ease-out),
-    transform 100ms var(--mc-ease-out);
+    transform var(--mc-dur-instant) var(--mc-ease-out);
+}
+
+.ui-btn:disabled {
+  background: var(--td-bg-color-component-disabled);
+  border-color: transparent;
+  color: var(--td-text-color-disabled);
 }
 
 .ui-btn:active:not(:disabled) {
@@ -139,8 +149,8 @@ function onClick(e: MouseEvent) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* 旋转动画直接停用：保留静态圆环表示加载中，避免持续运动 */
   .ui-btn__spin {
+    /* 停掉旋转，保留静态圆环形态 */
     animation: none;
   }
 }
