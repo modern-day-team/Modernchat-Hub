@@ -80,10 +80,10 @@ func (s *InstanceService) recordAudit(operator string, operatorID uint, ip, acti
 		return
 	}
 	if err := s.audit.Create(&model.AuditLog{
-			OperatorID: operatorID, Operator: operator, Action: action,
-			TargetType: targetType, TargetID: targetID, TargetName: targetName,
-			IP: ip, Detail: detail,
-		}); err != nil {
+		OperatorID: operatorID, Operator: operator, Action: action,
+		TargetType: targetType, TargetID: targetID, TargetName: targetName,
+		IP: ip, Detail: detail,
+	}); err != nil {
 		slog.Warn("审计写入失败", "action", action, "err", err.Error())
 	}
 }

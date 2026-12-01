@@ -130,8 +130,14 @@ func TestCreateValidation(t *testing.T) {
 			_, err := svc.Create(strings.Repeat("k", 31), "a", "http://x.local", "none", "", "", "", true, "", "", 0, "")
 			return err
 		}, apperr.ErrInvalidInput},
-		{"非 http 协议", func() error { _, err := svc.Create("", "a", "ftp://x.local", "none", "", "", "", true, "", "", 0, ""); return err }, apperr.ErrBadBaseURL},
-		{"缺主机名", func() error { _, err := svc.Create("", "a", "http://", "none", "", "", "", true, "", "", 0, ""); return err }, apperr.ErrBadBaseURL},
+		{"非 http 协议", func() error {
+			_, err := svc.Create("", "a", "ftp://x.local", "none", "", "", "", true, "", "", 0, "")
+			return err
+		}, apperr.ErrBadBaseURL},
+		{"缺主机名", func() error {
+			_, err := svc.Create("", "a", "http://", "none", "", "", "", true, "", "", 0, "")
+			return err
+		}, apperr.ErrBadBaseURL},
 		{"未知鉴权方式", func() error {
 			_, err := svc.Create("", "a", "http://x.local", "basic", "", "", "", true, "", "", 0, "")
 			return err

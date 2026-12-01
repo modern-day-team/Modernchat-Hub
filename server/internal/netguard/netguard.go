@@ -108,7 +108,7 @@ func (d *safeDialer) DialContext(ctx context.Context, network, addr string) (net
 // 生产必须为 false，防 DNS rebinding 把公网目标解析进内网/云元数据。
 func NewSafeClient(allowPrivate bool, timeoutSeconds int) *http.Client {
 	return &http.Client{
-		Timeout:       time.Duration(timeoutSeconds) * time.Second,
+		Timeout: time.Duration(timeoutSeconds) * time.Second,
 		Transport: &http.Transport{
 			DialContext: (&safeDialer{allowPrivate: allowPrivate}).DialContext,
 		},
