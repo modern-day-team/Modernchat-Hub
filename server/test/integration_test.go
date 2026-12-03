@@ -53,6 +53,7 @@ func setup(t *testing.T) *httptest.Server {
 		store.NewInstanceStore(db),
 		store.NewLoginAttemptStore(db),
 		store.NewOAuthStore(db),
+		store.NewAuditStore(db),
 		crypto.NewBox("", cfg.JWTSecret),
 	)
 	ts := httptest.NewServer(r)
